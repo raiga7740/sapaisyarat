@@ -1,0 +1,17 @@
+{
+  "projectId": "46355975468248689",
+  "title": "SapaIsyarat - Bahasa Isyarat & Face Recognition",
+  "designSystem": {
+    "id": "assets/3167092263979263009",
+    "displayName": "SapaIsyarat Inclusive Design System"
+  },
+  "screens": [
+    {
+      "id": "0aee6499d2ce4f2c935defabf7c2522b",
+      "name": "projects/46355975468248689/screens/0aee6499d2ce4f2c935defabf7c2522b",
+      "title": "SapaIsyarat — Landing Page (Editorial)",
+      "deviceType": "DESKTOP",
+      "localHtml": ".stitch/designs/sapa-isyarat-landing.html"
+    }
+  ]
+}

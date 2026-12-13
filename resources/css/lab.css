@@ -1,0 +1,574 @@
+/* Gaya halaman Lab Kamera SapaIsyarat — diselaraskan dengan sistem desain landing page */
+
+*,
+*::before,
+*::after {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+}
+
+:root {
+    --bg-page: #FAFAFA;
+    --bg-surface: #FFFFFF;
+    --bg-mint: #EEF4F2;
+    --border-mint: #D5E2DF;
+    --bg-subtle: #F4F4F5;
+    --border-color: #E4E4E7;
+    --text-primary: #18181B;
+    --text-secondary: #52525B;
+    --text-muted: #52525B;
+    --accent: #0F766E;
+    --accent-hover: #115E59;
+    --accent-soft: #EEF4F2;
+    --dark-surface: #132A27;
+    --danger: #B91C1C;
+    --danger-hover: #991B1B;
+    --font-headline: "Plus Jakarta Sans", sans-serif;
+    --font-body: "DM Sans", system-ui, -apple-system, sans-serif;
+    --font-label: "JetBrains Mono", monospace;
+}
+
+body {
+    font-family: var(--font-body);
+    background-color: var(--bg-page);
+    color: var(--text-primary);
+    line-height: 1.55;
+    -webkit-font-smoothing: antialiased;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+}
+
+::selection {
+    background-color: rgba(15, 118, 110, 0.15);
+    color: var(--text-primary);
+}
+
+/* Topbar (selaras dengan header landing page) */
+.topbar {
+    position: sticky;
+    top: 0;
+    z-index: 50;
+    background-color: rgba(255, 255, 255, 0.9);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--border-color);
+}
+
+.topbar-inner {
+    max-width: 1152px;
+    margin: 0 auto;
+    padding: 0 32px;
+    min-height: 64px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+.brand {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    text-decoration: none;
+    color: var(--text-primary);
+    border-radius: 6px;
+}
+
+.brand:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 4px;
+}
+
+.brand-icon {
+    width: 20px;
+    height: 20px;
+    color: var(--accent);
+    flex-shrink: 0;
+}
+
+.brand-title {
+    font-family: var(--font-headline);
+    font-size: 1.125rem;
+    font-weight: 700;
+    letter-spacing: -0.015em;
+    color: var(--text-primary);
+}
+
+.brand-divider {
+    color: var(--border-color);
+    font-size: 1rem;
+    user-select: none;
+}
+
+.brand-subtitle {
+    font-family: var(--font-label);
+    font-size: 0.75rem;
+    color: var(--text-secondary);
+}
+
+.topbar-actions {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+}
+
+.system-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 12px;
+    border-radius: 999px;
+    background-color: var(--bg-mint);
+    border: 1px solid var(--border-mint);
+    font-family: var(--font-label);
+    font-size: 0.75rem;
+    font-weight: 500;
+    color: var(--text-primary);
+}
+
+.status-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background-color: #94A3B8;
+    flex-shrink: 0;
+}
+
+.status-dot.ready {
+    background-color: #16A34A;
+}
+
+.status-dot.active {
+    background-color: var(--accent);
+}
+
+.status-dot.error {
+    background-color: var(--danger);
+}
+
+.nav-back-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 7px 14px;
+    border-radius: 8px;
+    border: 1px solid var(--border-color);
+    background-color: var(--bg-surface);
+    color: var(--text-primary);
+    font-size: 0.875rem;
+    font-weight: 500;
+    text-decoration: none;
+    transition: border-color 0.15s ease, color 0.15s ease;
+}
+
+.nav-back-link:hover {
+    border-color: var(--accent);
+    color: var(--accent);
+}
+
+/* Header ringkas halaman Lab (latar mint #EEF4F2 selaras hero landing page) */
+.page-hero {
+    background-color: var(--bg-mint);
+    border-bottom: 1px solid var(--border-mint);
+    padding: 28px 0;
+}
+
+.page-hero-inner {
+    max-width: 1152px;
+    margin: 0 auto;
+    padding: 0 32px;
+}
+
+.page-hero-copy {
+    max-width: 68ch;
+}
+
+.page-eyebrow {
+    font-family: var(--font-label);
+    font-size: 0.75rem;
+    font-weight: 500;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--text-secondary);
+    margin-bottom: 8px;
+}
+
+.page-title {
+    font-family: var(--font-headline);
+    font-size: clamp(1.5rem, 2.5vw, 2rem);
+    font-weight: 800;
+    line-height: 1.15;
+    letter-spacing: -0.02em;
+    color: var(--text-primary);
+    margin-bottom: 8px;
+}
+
+.page-desc {
+    font-size: 0.95rem;
+    color: var(--text-secondary);
+    line-height: 1.6;
+}
+
+/* Area kerja utama */
+.container {
+    width: 100%;
+    max-width: 1152px;
+    margin: 28px auto 48px;
+    padding: 0 32px;
+    flex: 1;
+}
+
+.workspace {
+    display: grid;
+    grid-template-columns: 1.45fr 1fr;
+    gap: 24px;
+    align-items: start;
+}
+
+.panel {
+    background-color: var(--bg-surface);
+    border: 1px solid var(--border-color);
+    border-radius: 12px;
+    padding: 20px;
+}
+
+.panel-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 16px;
+}
+
+.panel-title {
+    font-family: var(--font-headline);
+    font-size: 1rem;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+    color: var(--text-primary);
+}
+
+.tag {
+    font-family: var(--font-label);
+    font-size: 0.7rem;
+    font-weight: 500;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    padding: 4px 10px;
+    border-radius: 6px;
+    background-color: var(--bg-mint);
+    border: 1px solid var(--border-mint);
+    color: var(--accent);
+}
+
+.tag-muted {
+    background-color: var(--bg-subtle);
+    border-color: var(--border-color);
+    color: var(--text-secondary);
+}
+
+.video-wrapper {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 4 / 3;
+    background-color: var(--dark-surface);
+    border-radius: 10px;
+    overflow: hidden;
+    border: 1px solid var(--border-mint);
+}
+
+#webcam,
+#overlay {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transform: scaleX(-1);
+}
+
+.placeholder {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    padding: 24px;
+    background-color: var(--dark-surface);
+    color: #E4E4E7;
+    z-index: 2;
+}
+
+.placeholder.hidden {
+    display: none;
+}
+
+.placeholder-svg {
+    width: 44px;
+    height: 44px;
+    color: #99C2BC;
+    margin-bottom: 12px;
+}
+
+.placeholder-title {
+    font-family: var(--font-headline);
+    font-size: 1.05rem;
+    font-weight: 700;
+    color: #FAFAFA;
+    margin-bottom: 6px;
+}
+
+.placeholder-desc {
+    font-size: 0.875rem;
+    color: #CBD5E1;
+    max-width: 340px;
+    line-height: 1.55;
+}
+
+.controls {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-top: 16px;
+}
+
+.btn {
+    font-family: var(--font-body);
+    border: none;
+    border-radius: 8px;
+    padding: 10px 18px;
+    font-size: 0.875rem;
+    font-weight: 500;
+    cursor: pointer;
+    transition: background-color 0.15s ease, transform 0.1s ease;
+}
+
+.btn:active:not(:disabled) {
+    transform: scale(0.99);
+}
+
+.btn:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+}
+
+.btn-primary {
+    background-color: var(--accent);
+    color: #FFFFFF;
+}
+
+.btn-primary:hover:not(:disabled) {
+    background-color: var(--accent-hover);
+}
+
+.btn-danger {
+    background-color: var(--danger);
+    color: #FFFFFF;
+}
+
+.btn-danger:hover:not(:disabled) {
+    background-color: var(--danger-hover);
+}
+
+.btn:disabled {
+    background-color: #E4E4E7;
+    color: #71717A;
+    cursor: not-allowed;
+}
+
+.toggle-control {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 0.875rem;
+    font-weight: 500;
+    color: var(--text-secondary);
+    cursor: pointer;
+}
+
+.toggle-control input {
+    accent-color: var(--accent);
+    width: 16px;
+    height: 16px;
+    cursor: pointer;
+}
+
+/* Panel analisis kanan */
+.result-card {
+    background-color: var(--bg-mint);
+    border: 1px solid var(--border-mint);
+    border-radius: 10px;
+    padding: 16px;
+    margin-bottom: 18px;
+}
+
+.result-label {
+    display: block;
+    font-family: var(--font-label);
+    font-size: 0.7rem;
+    font-weight: 500;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--text-secondary);
+    margin-bottom: 6px;
+}
+
+.result-title {
+    font-family: var(--font-headline);
+    font-size: 1.35rem;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+    color: var(--text-primary);
+    margin-bottom: 4px;
+}
+
+.result-desc {
+    font-size: 0.875rem;
+    color: var(--text-secondary);
+    line-height: 1.55;
+}
+
+.fingers-section {
+    margin-bottom: 18px;
+    padding-bottom: 18px;
+    border-bottom: 1px solid var(--border-color);
+}
+
+.fingers-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 10px;
+}
+
+.section-label {
+    font-family: var(--font-label);
+    font-size: 0.72rem;
+    font-weight: 500;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--text-secondary);
+}
+
+.fingers-total {
+    font-family: var(--font-label);
+    font-size: 0.78rem;
+    color: var(--text-secondary);
+    font-variant-numeric: tabular-nums;
+}
+
+.finger-pills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.finger-pill {
+    font-size: 0.8rem;
+    font-weight: 500;
+    padding: 5px 11px;
+    border-radius: 6px;
+    background-color: var(--bg-page);
+    border: 1px solid var(--border-color);
+    color: var(--text-secondary);
+    transition: all 0.12s ease;
+}
+
+.finger-pill.open {
+    background-color: var(--bg-mint);
+    border-color: var(--accent);
+    color: var(--accent);
+    font-weight: 600;
+}
+
+.guide-section .section-label {
+    display: block;
+    margin-bottom: 10px;
+}
+
+.guide-list {
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.guide-list li {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    font-size: 0.85rem;
+    padding: 8px 12px;
+    border-radius: 8px;
+    background-color: var(--bg-page);
+    border: 1px solid var(--border-color);
+}
+
+.guide-name {
+    font-family: var(--font-headline);
+    font-weight: 600;
+    color: var(--text-primary);
+}
+
+.guide-hint {
+    color: var(--text-secondary);
+    text-align: right;
+}
+
+/* Footer */
+.lab-footer {
+    background-color: var(--bg-surface);
+    border-top: 1px solid var(--border-color);
+    color: var(--text-secondary);
+    font-size: 0.75rem;
+}
+
+.lab-footer-inner {
+    max-width: 1152px;
+    margin: 0 auto;
+    padding: 18px 32px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px 16px;
+}
+
+.lab-footer-tech {
+    font-family: var(--font-label);
+}
+
+@media (max-width: 860px) {
+    .workspace {
+        grid-template-columns: 1fr;
+    }
+
+    .topbar-inner,
+    .page-hero-inner,
+    .container,
+    .lab-footer-inner {
+        padding-left: 20px;
+        padding-right: 20px;
+    }
+}
+
+@media (max-width: 540px) {
+    .brand-divider,
+    .brand-subtitle {
+        display: none;
+    }
+
+    .topbar-inner {
+        padding-top: 10px;
+        padding-bottom: 10px;
+    }
+}

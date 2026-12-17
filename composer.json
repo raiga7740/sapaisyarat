@@ -1,9 +1,9 @@
 {
     "$schema": "https://getcomposer.org/schema.json",
-    "name": "laravel/laravel",
+    "name": "raiga7740/sapaisyarat",
     "type": "project",
-    "description": "The skeleton application for the Laravel framework.",
-    "keywords": ["laravel", "framework"],
+    "description": "SapaIsyarat: platform web penerjemah bahasa isyarat BISINDO berbasis browser dengan MediaPipe Hand Landmarker.",
+    "keywords": ["laravel", "bisindo", "mediapipe", "sign-language", "computer-vision"],
     "license": "MIT",
     "require": {
         "php": "^8.3",

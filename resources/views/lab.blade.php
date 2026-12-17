@@ -50,12 +50,13 @@
             <div class="page-hero-copy">
                 <div class="page-eyebrow-row">
                     <p class="page-eyebrow">DETEKSI BAHASA ISYARAT REAL-TIME</p>
-                    <span class="scope-badge">Tahap 1 · Pelacakan Tangan (21 Titik)</span>
+                    <span class="scope-badge">Tahap 2 · Gestur Jari &amp; Alfabet BISINDO</span>
                 </div>
                 <h1 class="page-title">Lab Pelacakan Tangan MediaPipe</h1>
                 <p class="page-desc">
-                    Uji pengenalan gestur dasar BISINDO langsung dari kamera browser Anda. Seluruh pemrosesan berjalan
-                    lokal di perangkat tanpa mengirim video ke server.
+                    Uji pelacakan 21 titik sendi tangan untuk 9 gestur kombinasi jari maupun Alfabet BISINDO (A–Y sesuai
+                    poster GERKATIN Solo) langsung dari kamera browser Anda. Seluruh pemrosesan berjalan lokal di
+                    perangkat tanpa mengirim video ke server.
                 </p>
             </div>
         </div>
@@ -104,6 +105,17 @@
                     <span class="tag tag-muted">Real-time</span>
                 </div>
 
+                <div class="mode-switch" role="group" aria-label="Pilih mode deteksi isyarat">
+                    <button type="button" class="mode-btn active" id="modeBasicBtn" data-mode="dasar"
+                        aria-pressed="true">
+                        Kombinasi Jari (9)
+                    </button>
+                    <button type="button" class="mode-btn" id="modeBisindoBtn" data-mode="bisindo"
+                        aria-pressed="false">
+                        Alfabet BISINDO (A–Y)
+                    </button>
+                </div>
+
                 <div class="result-card">
                     <div class="result-card-top">
                         <div class="result-copy" aria-live="polite" aria-atomic="true">
@@ -113,8 +125,9 @@
                                 Nyalakan kamera lalu arahkan telapak tangan ke layar.
                             </p>
                         </div>
-                        <button id="speakResultBtn" class="btn-icon-speak" type="button"
-                            aria-label="Bacakan hasil isyarat dengan suara" title="Bacakan hasil isyarat">
+                        <button id="speakResultBtn" class="btn-icon-speak" type="button" disabled
+                            aria-label="Bacakan hasil isyarat dengan suara"
+                            title="Tampilkan isyarat tangan terlebih dahulu untuk membacakan hasil.">
                             <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor"
                                 stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
                                 <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
@@ -142,17 +155,94 @@
                 </div>
 
                 <div class="guide-section">
-                    <h3 class="section-label">Daftar Latihan Dasar</h3>
-                    <ul class="guide-list">
-                        <li>
-                            <span class="guide-name">Halo</span>
-                            <span class="guide-hint">Semua 5 jari terbuka</span>
-                        </li>
-                        <li>
-                            <span class="guide-name">Bagus</span>
-                            <span class="guide-hint">Acungkan jempol ke atas</span>
-                        </li>
-                    </ul>
+                    <div id="guideBasic" class="guide-block">
+                        <h3 class="section-label">Gestur Kombinasi Jari (1 Tangan)</h3>
+                        <ul class="guide-list">
+                            <li>
+                                <span class="guide-name">Halo</span>
+                                <span class="guide-hint">5 jari terbuka lurus</span>
+                            </li>
+                            <li>
+                                <span class="guide-name">Bagus</span>
+                                <span class="guide-hint">Jempol lurus ke atas</span>
+                            </li>
+                            <li>
+                                <span class="guide-name">Kepalan</span>
+                                <span class="guide-hint">0 jari (mengepal rapat)</span>
+                            </li>
+                            <li>
+                                <span class="guide-name">Tunjuk</span>
+                                <span class="guide-hint">Telunjuk saja</span>
+                            </li>
+                            <li>
+                                <span class="guide-name">Damai</span>
+                                <span class="guide-hint">Telunjuk + tengah (V)</span>
+                            </li>
+                            <li>
+                                <span class="guide-name">Tiga</span>
+                                <span class="guide-hint">Telunjuk + tengah + manis</span>
+                            </li>
+                            <li>
+                                <span class="guide-name">Empat</span>
+                                <span class="guide-hint">4 jari (jempol dilipat)</span>
+                            </li>
+                            <li>
+                                <span class="guide-name">Panggil</span>
+                                <span class="guide-hint">Jempol + kelingking (Shaka)</span>
+                            </li>
+                            <li>
+                                <span class="guide-name">Sayang</span>
+                                <span class="guide-hint">Jempol + telunjuk + kelingking</span>
+                            </li>
+                        </ul>
+                    </div>
+
+                    <div id="guideBisindo" class="guide-block hidden">
+                        <h3 class="section-label">Alfabet BISINDO (Poster GERKATIN Solo)</h3>
+                        <div class="bisindo-group">
+                            <p class="bisindo-group-title">1 Tangan Statis (6 huruf)</p>
+                            <ul class="guide-list">
+                                <li><span class="guide-name">C</span><span class="guide-hint">Jari melengkung membentuk C</span></li>
+                                <li><span class="guide-name">I</span><span class="guide-hint">Telunjuk tegak lurus ke atas</span></li>
+                                <li><span class="guide-name">L</span><span class="guide-hint">Jempol samping + telunjuk atas</span></li>
+                                <li><span class="guide-name">O</span><span class="guide-hint">Ujung jempol &amp; telunjuk bertemu</span></li>
+                                <li><span class="guide-name">U</span><span class="guide-hint">Jempol &amp; kelingking ke atas / 2 jari rapat</span></li>
+                                <li><span class="guide-name">V</span><span class="guide-hint">Telunjuk + tengah membentuk V</span></li>
+                            </ul>
+                        </div>
+
+                        <div class="bisindo-group">
+                            <p class="bisindo-group-title">2 Tangan Statis (17 huruf)</p>
+                            <ul class="guide-list">
+                                <li><span class="guide-name">A</span><span class="guide-hint">2 telunjuk &amp; jempol membentuk segitiga</span></li>
+                                <li><span class="guide-name">B</span><span class="guide-hint">1 telunjuk tegak + 2 lengkungan di sisi</span></li>
+                                <li><span class="guide-name">D</span><span class="guide-hint">1 telunjuk tegak + lengkungan C penuh</span></li>
+                                <li><span class="guide-name">E</span><span class="guide-hint">Lengkungan C + telunjuk di tengah</span></li>
+                                <li><span class="guide-name">F</span><span class="guide-hint">1 telunjuk tegak + 2 jari melintang atas</span></li>
+                                <li><span class="guide-name">G</span><span class="guide-hint">2 kepalan ditumpuk atas-bawah</span></li>
+                                <li><span class="guide-name">H</span><span class="guide-hint">2 telunjuk tegak dihubungkan jempol</span></li>
+                                <li><span class="guide-name">K</span><span class="guide-hint">1 telunjuk tegak disentuh tengah batang</span></li>
+                                <li><span class="guide-name">M</span><span class="guide-hint">Telapak terbuka + 3 jari di depan</span></li>
+                                <li><span class="guide-name">N</span><span class="guide-hint">Telapak terbuka + 2 jari di depan</span></li>
+                                <li><span class="guide-name">P</span><span class="guide-hint">1 telunjuk tegak + lingkaran kecil atas</span></li>
+                                <li><span class="guide-name">Q</span><span class="guide-hint">Bentuk O disentuh telunjuk di bawah</span></li>
+                                <li><span class="guide-name">S</span><span class="guide-hint">2 lengkungan C ditumpuk vertikal</span></li>
+                                <li><span class="guide-name">T</span><span class="guide-hint">1 telunjuk tegak + telunjuk datar di puncak</span></li>
+                                <li><span class="guide-name">W</span><span class="guide-hint">2 tangan U/V berdampingan</span></li>
+                                <li><span class="guide-name">X</span><span class="guide-hint">2 telunjuk saling menyilang</span></li>
+                                <li><span class="guide-name">Y</span><span class="guide-hint">Bentuk V disangga telunjuk di pangkal</span></li>
+                            </ul>
+                        </div>
+
+                        <div class="bisindo-group">
+                            <p class="bisindo-group-title">Gerakan &amp; Keterbatasan</p>
+                            <ul class="guide-list">
+                                <li><span class="guide-name">J</span><span class="guide-hint">Ayunkan kelingking melengkung turun</span></li>
+                                <li><span class="guide-name">R</span><span class="guide-hint">Jentikkan jempol &amp; jari tengah</span></li>
+                                <li><span class="guide-name">Z</span><span class="guide-hint">Belum didukung (butuh deteksi siku)</span></li>
+                            </ul>
+                        </div>
+                    </div>
                 </div>
             </aside>
         </section>
@@ -162,7 +252,7 @@
         <div class="lab-footer-inner">
             <p>© 2026 SapaIsyarat</p>
             <p class="lab-footer-tech">
-                Berjalan lokal di browser · MediaPipe Hand Landmarks (21 titik) · Video tidak dikirim ke server
+                Berjalan lokal di browser · MediaPipe Hand Landmarks (21 titik) · Video tidak dikirim ke server (aset model dimuat via CDN)
             </p>
         </div>
     </footer>

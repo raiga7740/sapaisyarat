@@ -59,6 +59,15 @@ class LabPageTest extends TestCase
             ->assertSee('Alfabet BISINDO (Poster GERKATIN Solo)');
     }
 
+    public function test_lab_page_exposes_confidence_badge_hidden_by_default(): void
+    {
+        $response = $this->withoutVite()->get(route('lab'));
+
+        $response->assertOk()
+            ->assertSee('id="keyakinanBadge"', false)
+            ->assertSee('class="keyakinan-badge hidden"', false);
+    }
+
     public function test_home_named_route_renders_welcome_view_with_lab_link(): void
     {
         $response = $this->withoutVite()->get(route('home'));

@@ -9,9 +9,10 @@ import {
     pilihTanganUtama,
     stabilkanJari
 } from "./gesture.js";
+import { BISINDO_DINAMIS, BISINDO_DUA, BISINDO_SATU, EPSILON, KEYAKINAN, STABILISASI } from "./thresholds.js";
 
-const RIWAYAT_GERAK_MAX = 12;
-const TAHAN_HURUF_DINAMIS_FRAME = 14;
+const RIWAYAT_GERAK_MAX = STABILISASI.riwayatGerakMax;
+const TAHAN_HURUF_DINAMIS_FRAME = STABILISASI.tahanHurufDinamisMax;
 
 const DESKRIPSI_HURUF = {
     A: { kategori: "2 Tangan", desc: "Kedua telunjuk dan jempol saling bertemu membentuk segitiga huruf A." },
@@ -24,13 +25,25 @@ const DESKRIPSI_HURUF = {
     H: { kategori: "2 Tangan", desc: "Dua telunjuk tegak sejajar dihubungkan jempol secara horizontal di tengah." },
     I: { kategori: "1 Tangan", desc: "Hanya jari telunjuk tegak lurus ke atas (sesuai poster GERKATIN Solo)." },
     J: { kategori: "1 Tangan · Gerakan", desc: "Jari kelingking digerakkan melengkung turun membentuk huruf J." },
-    K: { kategori: "2 Tangan", desc: "Satu telunjuk tegak dan telunjuk tangan lainnya menyentuh bagian tengah batang." },
+    K: {
+        kategori: "2 Tangan",
+        desc: "Satu telunjuk tegak dan telunjuk tangan lainnya menyentuh bagian tengah batang."
+    },
     L: { kategori: "1 Tangan", desc: "Jempol ke samping dan telunjuk ke atas membentuk sudut siku-siku L." },
-    M: { kategori: "2 Tangan", desc: "Telapak terbuka menghadap depan dengan 3 jari tangan lain menempel di depannya." },
-    N: { kategori: "2 Tangan", desc: "Telapak terbuka menghadap depan dengan 2 jari tangan lain menempel di depannya." },
+    M: {
+        kategori: "2 Tangan",
+        desc: "Telapak terbuka menghadap depan dengan 3 jari tangan lain menempel di depannya."
+    },
+    N: {
+        kategori: "2 Tangan",
+        desc: "Telapak terbuka menghadap depan dengan 2 jari tangan lain menempel di depannya."
+    },
     O: { kategori: "1 Tangan", desc: "Ujung jempol dan ujung telunjuk bertemu membentuk lingkaran tertutup O." },
     P: { kategori: "2 Tangan", desc: "Satu telunjuk tegak dengan lingkaran/lengkungan kecil di bagian atas." },
-    Q: { kategori: "2 Tangan", desc: "Satu tangan membentuk O dan telunjuk tangan lainnya menyentuh bagian bawah lingkaran." },
+    Q: {
+        kategori: "2 Tangan",
+        desc: "Satu tangan membentuk O dan telunjuk tangan lainnya menyentuh bagian bawah lingkaran."
+    },
     R: { kategori: "1 Tangan · Gerakan", desc: "Gerakan menjentikkan jempol dan jari tengah untuk huruf R." },
     S: { kategori: "2 Tangan", desc: "Dua lengkungan tangan ditumpuk atas-bawah membentuk kurva huruf S." },
     T: { kategori: "2 Tangan", desc: "Satu telunjuk tegak disentuh telunjuk horizontal tepat di puncak membentuk T." },
@@ -38,17 +51,73 @@ const DESKRIPSI_HURUF = {
     V: { kategori: "1 Tangan", desc: "Jari telunjuk dan jari tengah terbuka merenggang membentuk huruf V." },
     W: { kategori: "2 Tangan", desc: "Dua tangan terbuka berdampingan membentuk huruf W." },
     X: { kategori: "2 Tangan", desc: "Kedua jari telunjuk saling menyilang di tengah membentuk huruf X." },
-    Y: { kategori: "2 Tangan", desc: "Satu tangan membentuk V di atas dan telunjuk tangan lainnya menyangga di pangkal." }
+    Y: {
+        kategori: "2 Tangan",
+        desc: "Satu tangan membentuk V di atas dan telunjuk tangan lainnya menyangga di pangkal."
+    }
 };
 
-function buatHasilHuruf(huruf, modeDuaTangan = false) {
+/**
+ * Mengubah "seberapa jauh melewati batas" menjadi skor keyakinan 0..1.
+ *
+ * Setiap aturan menyumbang satu angka; skor akhir adalah rata-ratanya.
+ * Nilai 0 berarti tepat di batas, 1 berarti jauh di dalam batas.
+ */
+export function skorKeyakinan(nilaiNilai) {
+    if (!nilaiNilai || nilaiNilai.length === 0) {
+        return 0;
+    }
+    let total = 0;
+    for (const v of nilaiNilai) {
+        total += Math.max(0, Math.min(1, v));
+    }
+    return total / nilaiNilai.length;
+}
+
+/**
+ * Seberapa longgar sebuah jarak memenuhi batas maksimum.
+ * 0 = tepat di batas, 1 = nol (sangat dekat).
+ */
+function kelonggaranMaks(jarak, batas) {
+    if (!(batas > EPSILON.ukuranTelapak)) {
+        return 0;
+    }
+    return 1 - jarak / batas;
+}
+
+/**
+ * Seberapa jauh sebuah jarak melewati batas minimum.
+ * 0 = tepat di batas, 1 = dua kali batas.
+ */
+function kelonggaranMin(jarak, batas) {
+    if (!(batas > EPSILON.ukuranTelapak)) {
+        return 0;
+    }
+    return 1 - batas / Math.max(jarak, EPSILON.ukuranTelapak);
+}
+
+/**
+ * Memeriksa apakah bentuk tangan benar-benar mengepal, bukan sekadar
+ * terdeteksi nol jari karena landmark yang berantakan.
+ */
+function kepalanMeyakinkan(tangan, aspectRatio = 1) {
+    const { lm, ukuranTelapak: palm } = tangan;
+    if (!(palm > EPSILON.ukuranTelapak)) {
+        return false;
+    }
+    const ujung = [8, 12, 16, 20].map((i) => jarak2D(lm[i], lm[0], aspectRatio) / palm);
+    return Math.max(...ujung) <= KEYAKINAN.kepalanRasioMaks;
+}
+
+function buatHasilHuruf(huruf, modeDuaTangan = false, keyakinan = 1) {
     const info = DESKRIPSI_HURUF[huruf];
     return {
         kode: `bisindo-${huruf.toLowerCase()}`,
         nama: `Huruf ${huruf}`,
         huruf,
         desc: `${info.desc} (${info.kategori})`,
-        modeDuaTangan
+        modeDuaTangan,
+        keyakinan
     };
 }
 
@@ -62,7 +131,7 @@ export function jarakTitikKeSegmen(p, a, b, aspectRatio = 1) {
     const abx = bx - ax;
     const aby = by - ay;
     const lenSq = abx * abx + aby * aby;
-    if (lenSq < 1e-8) {
+    if (lenSq < EPSILON.luasSegmen) {
         return Math.hypot(px - ax, py - ay);
     }
     const t = Math.max(0, Math.min(1, ((px - ax) * abx + (py - ay) * aby) / lenSq));
@@ -96,7 +165,7 @@ function kosinusDuaVektor(a1, a2, b1, b2, aspectRatio = 1) {
     const by = b2.y - b1.y;
     const lenA = Math.hypot(ax, ay);
     const lenB = Math.hypot(bx, by);
-    if (lenA < 1e-6 || lenB < 1e-6) {
+    if (lenA < EPSILON.panjangSegmen || lenB < EPSILON.panjangSegmen) {
         return 0;
     }
     return (ax * bx + ay * by) / (lenA * lenB);
@@ -105,13 +174,13 @@ function kosinusDuaVektor(a1, a2, b1, b2, aspectRatio = 1) {
 function apakahVertikalKeAtas(a, b, aspectRatio = 1) {
     const dx = (b.x - a.x) * aspectRatio;
     const dy = b.y - a.y;
-    return dy < 0 && -dy > Math.abs(dx) * 1.1;
+    return dy < 0 && -dy > Math.abs(dx) * BISINDO_SATU.rasioVertikalMin;
 }
 
 function apakahHorizontal(a, b, aspectRatio = 1) {
     const dx = (b.x - a.x) * aspectRatio;
     const dy = b.y - a.y;
-    return Math.abs(dx) > Math.abs(dy) * 1.15;
+    return Math.abs(dx) > Math.abs(dy) * BISINDO_SATU.rasioHorizontalMin;
 }
 
 function hanyaTelunjuk(jari) {
@@ -119,9 +188,11 @@ function hanyaTelunjuk(jari) {
 }
 
 function hanyaTelunjukLurus(tangan, aspectRatio = 1) {
-    return hanyaTelunjuk(tangan.jari) &&
-        kosinusSudut(tangan.lm[5], tangan.lm[6], tangan.lm[8], aspectRatio) > 0.62 &&
-        !apakahHurufC(tangan, aspectRatio);
+    return (
+        hanyaTelunjuk(tangan.jari) &&
+        kosinusSudut(tangan.lm[5], tangan.lm[6], tangan.lm[8], aspectRatio) > BISINDO_SATU.cosTelunjukLurusMin &&
+        !apakahHurufC(tangan, aspectRatio)
+    );
 }
 
 function telunjukTegak(tangan, aspectRatio) {
@@ -134,29 +205,31 @@ function telunjukTengah(jari) {
 
 export function apakahHurufO(tangan, aspectRatio = 1) {
     const { lm, jari, ukuranTelapak: palm } = tangan;
-    if (palm < 1e-4 || jari.manis || jari.kelingking) {
+    if (palm < EPSILON.ukuranTelapak || jari.manis || jari.kelingking) {
         return false;
     }
-    const telunjukMelengkung = kosinusSudut(lm[5], lm[6], lm[8], aspectRatio) < 0.65;
-    const tengahMelengkung = kosinusSudut(lm[9], lm[10], lm[12], aspectRatio) < 0.65;
+    const telunjukMelengkung = kosinusSudut(lm[5], lm[6], lm[8], aspectRatio) < BISINDO_SATU.melengkungCosineMax;
+    const tengahMelengkung = kosinusSudut(lm[9], lm[10], lm[12], aspectRatio) < BISINDO_SATU.melengkungCosineMax;
     if (!telunjukMelengkung || !tengahMelengkung) {
         return false;
     }
     const jarakUjung = jarak2D(lm[4], lm[8], aspectRatio);
     const jarakTipWrist = jarak2D(lm[8], lm[0], aspectRatio);
     const jarakJempolMcp = jarak2D(lm[4], lm[5], aspectRatio);
-    return jarakUjung < palm * 0.4 &&
-        jarakTipWrist > palm * 1.0 &&
-        jarakJempolMcp > palm * 0.42;
+    return (
+        jarakUjung < palm * BISINDO_SATU.telunjukUjungVsPalmMin &&
+        jarakTipWrist > palm * BISINDO_SATU.telunjukTipWristVsPalmMin &&
+        jarakJempolMcp > palm * BISINDO_SATU.jempolMcpVsPalmMin
+    );
 }
 
 export function apakahHurufC(tangan, aspectRatio = 1) {
     const { lm, jari, ukuranTelapak: palm } = tangan;
-    if (palm < 1e-4 || jari.manis || jari.kelingking) {
+    if (palm < EPSILON.ukuranTelapak || jari.manis || jari.kelingking) {
         return false;
     }
-    const telunjukMelengkung = kosinusSudut(lm[5], lm[6], lm[8], aspectRatio) < 0.65;
-    const tengahMelengkung = kosinusSudut(lm[9], lm[10], lm[12], aspectRatio) < 0.65;
+    const telunjukMelengkung = kosinusSudut(lm[5], lm[6], lm[8], aspectRatio) < BISINDO_SATU.melengkungCosineMax;
+    const tengahMelengkung = kosinusSudut(lm[9], lm[10], lm[12], aspectRatio) < BISINDO_SATU.melengkungCosineMax;
     if (!telunjukMelengkung || !tengahMelengkung) {
         return false;
     }
@@ -164,19 +237,26 @@ export function apakahHurufC(tangan, aspectRatio = 1) {
     const jarakTipWrist = jarak2D(lm[8], lm[0], aspectRatio);
     const jarakTipMcp = jarak2D(lm[8], lm[5], aspectRatio);
     const jarakJempolMcp = jarak2D(lm[4], lm[5], aspectRatio);
-    return jarakUjung >= palm * 0.4 &&
-        jarakUjung <= palm * 1.45 &&
-        jarakTipWrist > palm * 1.0 &&
-        jarakTipMcp > palm * 0.45 &&
-        jarakJempolMcp > palm * 0.42;
+    return (
+        jarakUjung >= palm * BISINDO_SATU.telunjukUjungVsPalmMin &&
+        jarakUjung <= palm * BISINDO_SATU.telunjukUjungVsPalmMax &&
+        jarakTipWrist > palm * BISINDO_SATU.telunjukTipWristVsPalmMin &&
+        jarakTipMcp > palm * BISINDO_SATU.telunjukTipMcpVsPalmMin &&
+        jarakJempolMcp > palm * BISINDO_SATU.jempolMcpVsPalmMin
+    );
 }
 
 function apakahUatauV(tangan, aspectRatio) {
     const { lm, jari } = tangan;
-    const posterU = jari.jempol && jari.kelingking && !jari.telunjuk && !jari.tengah && !jari.manis &&
-        lm[4].y < lm[2].y && lm[20].y < lm[17].y;
-    const duaJariAtas = telunjukTengah(jari) && !jari.jempol &&
-        apakahVertikalKeAtas(lm[5], lm[8], aspectRatio);
+    const posterU =
+        jari.jempol &&
+        jari.kelingking &&
+        !jari.telunjuk &&
+        !jari.tengah &&
+        !jari.manis &&
+        lm[4].y < lm[2].y &&
+        lm[20].y < lm[17].y;
+    const duaJariAtas = telunjukTengah(jari) && !jari.jempol && apakahVertikalKeAtas(lm[5], lm[8], aspectRatio);
     return posterU || duaJariAtas;
 }
 
@@ -195,20 +275,19 @@ export function tebakBisindoSatuTangan(tangan, aspectRatio = 1) {
 
     if (jari.jempol && jari.telunjuk && !jari.tengah && !jari.manis && !jari.kelingking) {
         const sudut = Math.abs(kosinusDuaVektor(lm[5], lm[8], lm[2], lm[4], aspectRatio));
-        if (sudut < 0.65 && apakahVertikalKeAtas(lm[5], lm[8], aspectRatio)) {
+        if (sudut < BISINDO_SATU.melengkungCosineMax && apakahVertikalKeAtas(lm[5], lm[8], aspectRatio)) {
             return buatHasilHuruf("L", false);
         }
     }
 
-    if (jari.jempol && jari.kelingking && jari.jumlah === 2 &&
-        lm[4].y < lm[2].y && lm[20].y < lm[17].y) {
+    if (jari.jempol && jari.kelingking && jari.jumlah === 2 && lm[4].y < lm[2].y && lm[20].y < lm[17].y) {
         return buatHasilHuruf("U", false);
     }
 
     if (telunjukTengah(jari) && !jari.jempol) {
         const jarakPangkal = jarak2D(lm[5], lm[9], aspectRatio);
         const jarakUjung = jarak2D(lm[8], lm[12], aspectRatio);
-        if (jarakPangkal > 1e-4 && jarakUjung <= jarakPangkal * 1.35) {
+        if (jarakPangkal > EPSILON.ukuranTelapak && jarakUjung <= jarakPangkal * BISINDO_SATU.ujarUjungRapatMax) {
             return buatHasilHuruf("U", false);
         }
         return buatHasilHuruf("V", false);
@@ -218,7 +297,7 @@ export function tebakBisindoSatuTangan(tangan, aspectRatio = 1) {
         return buatHasilHuruf("I", false);
     }
 
-    if (palm > 1e-4) {
+    if (palm > EPSILON.ukuranTelapak) {
         return {
             kode: `jari-${jari.jumlah}`,
             nama: `${jari.jumlah} Jari Terbuka`,
@@ -237,86 +316,135 @@ function cocokkanPasangan(h1, h2, pemeriksa) {
 
 /**
  * Mengklasifikasikan huruf BISINDO 2 tangan statis sesuai poster GERKATIN Solo.
+ *
+ * Setiap aturan mengembalikan `{ huruf, keyakinan }` atau null. Semua kandidat
+ * dikumpulkan, diurutkan berdasarkan keyakinan, lalu hasil terbaik diterima
+ * hanya bila skornya melewati KEYAKINAN.duaTanganMin. Pose yang hanya "nyaris
+ * cocok" ditolak (null) alih-alih dipaksa menjadi huruf.
  */
 export function tebakBisindoDuaTangan(h1, h2, aspectRatio = 1) {
     const palm = Math.max(h1.ukuranTelapak, h2.ukuranTelapak);
-    if (palm < 1e-4) {
+    if (palm < EPSILON.ukuranTelapak) {
         return null;
     }
+
+    const kandidat = [];
+    const tambah = (huruf, nilai) => kandidat.push({ huruf, keyakinan: skorKeyakinan(nilai) });
 
     // X: kedua telunjuk lurus saling menyilang di tengah.
     if (hanyaTelunjukLurus(h1, aspectRatio) && hanyaTelunjukLurus(h2, aspectRatio)) {
         const silang = segmenBerpotongan(h1.lm[5], h1.lm[8], h2.lm[5], h2.lm[8]);
         const cosSudut = Math.abs(kosinusDuaVektor(h1.lm[5], h1.lm[8], h2.lm[5], h2.lm[8], aspectRatio));
-        if (silang && cosSudut < 0.78) {
-            return buatHasilHuruf("X", true);
+        if (silang && cosSudut < BISINDO_DUA.xCosMaks) {
+            tambah("X", [kelonggaranMaks(cosSudut, BISINDO_DUA.xCosMaks)]);
         }
     }
 
     // A: kedua telunjuk dan jempol bertemu membentuk segitiga.
-    if (h1.jari.jempol && h1.jari.telunjuk && !h1.jari.tengah && !h1.jari.manis && !h1.jari.kelingking &&
-        h2.jari.jempol && h2.jari.telunjuk && !h2.jari.tengah && !h2.jari.manis && !h2.jari.kelingking) {
-        const dekatTelunjuk = jarak2D(h1.lm[8], h2.lm[8], aspectRatio) < palm * 0.75;
-        const dekatJempol = jarak2D(h1.lm[4], h2.lm[4], aspectRatio) < palm * 0.85;
+    if (
+        h1.jari.jempol &&
+        h1.jari.telunjuk &&
+        !h1.jari.tengah &&
+        !h1.jari.manis &&
+        !h1.jari.kelingking &&
+        h2.jari.jempol &&
+        h2.jari.telunjuk &&
+        !h2.jari.tengah &&
+        !h2.jari.manis &&
+        !h2.jari.kelingking
+    ) {
+        const jarakTelunjuk = jarak2D(h1.lm[8], h2.lm[8], aspectRatio);
+        const jarakJempol = jarak2D(h1.lm[4], h2.lm[4], aspectRatio);
         const rataAtas = (h1.lm[8].y + h2.lm[8].y) / 2 < (h1.lm[4].y + h2.lm[4].y) / 2;
-        if (dekatTelunjuk && dekatJempol && rataAtas) {
-            return buatHasilHuruf("A", true);
+        if (
+            jarakTelunjuk < palm * BISINDO_DUA.aTelunjukDekat &&
+            jarakJempol < palm * BISINDO_DUA.aJempolDekat &&
+            rataAtas
+        ) {
+            tambah("A", [
+                kelonggaranMaks(jarakTelunjuk, palm * BISINDO_DUA.aTelunjukDekat),
+                kelonggaranMaks(jarakJempol, palm * BISINDO_DUA.aJempolDekat)
+            ]);
         }
     }
 
     // T: telunjuk vertikal dengan telunjuk horizontal tepat di puncak.
     const hurufT = cocokkanPasangan(h1, h2, (vert, horiz) => {
         if (!telunjukTegak(vert, aspectRatio) || !hanyaTelunjukLurus(horiz, aspectRatio)) {
-            return false;
+            return null;
         }
         if (!apakahHorizontal(horiz.lm[5], horiz.lm[8], aspectRatio)) {
-            return false;
+            return null;
         }
-        return jarakTitikKeSegmen(vert.lm[8], horiz.lm[5], horiz.lm[8], aspectRatio) < palm * 0.6;
+        const jarak = jarakTitikKeSegmen(vert.lm[8], horiz.lm[5], horiz.lm[8], aspectRatio);
+        if (jarak >= palm * BISINDO_DUA.tPuncakDekat) {
+            return null;
+        }
+        return [kelonggaranMaks(jarak, palm * BISINDO_DUA.tPuncakDekat)];
     });
     if (hurufT) {
-        return buatHasilHuruf("T", true);
+        tambah("T", hurufT);
     }
 
     // F: telunjuk vertikal disilang dua jari horizontal di bagian atas.
     const hurufF = cocokkanPasangan(h1, h2, (vert, horiz) => {
         if (!telunjukTegak(vert, aspectRatio) || !telunjukTengah(horiz.jari)) {
-            return false;
+            return null;
         }
         if (!apakahHorizontal(horiz.lm[5], horiz.lm[8], aspectRatio)) {
-            return false;
+            return null;
         }
-        return jarakTitikKeSegmen(vert.lm[8], horiz.lm[5], horiz.lm[8], aspectRatio) < palm * 0.75 ||
-            jarakTitikKeSegmen(vert.lm[6], horiz.lm[5], horiz.lm[8], aspectRatio) < palm * 0.75;
+        const jarakTerbaik = Math.min(
+            jarakTitikKeSegmen(vert.lm[8], horiz.lm[5], horiz.lm[8], aspectRatio),
+            jarakTitikKeSegmen(vert.lm[6], horiz.lm[5], horiz.lm[8], aspectRatio)
+        );
+        if (jarakTerbaik >= palm * BISINDO_DUA.fPuncakDekat) {
+            return null;
+        }
+        return [kelonggaranMaks(jarakTerbaik, palm * BISINDO_DUA.fPuncakDekat)];
     });
     if (hurufF) {
-        return buatHasilHuruf("F", true);
+        tambah("F", hurufF);
     }
 
     // K: telunjuk vertikal disentuh ujung jari tangan lain di bagian tengah batang.
     const hurufK = cocokkanPasangan(h1, h2, (vert, sentuh) => {
         if (!telunjukTegak(vert, aspectRatio) || !hanyaTelunjukLurus(sentuh, aspectRatio)) {
-            return false;
+            return null;
         }
         const jarakKeBatang = jarakTitikKeSegmen(sentuh.lm[8], vert.lm[5], vert.lm[7], aspectRatio);
-        return jarakKeBatang < palm * 0.6 && sentuh.lm[8].y > vert.lm[8].y + palm * 0.1;
+        const turun = sentuh.lm[8].y - (vert.lm[8].y + palm * BISINDO_DUA.kTurunMin);
+        if (jarakKeBatang >= palm * BISINDO_DUA.kBatangDekat || turun <= 0) {
+            return null;
+        }
+        return [
+            kelonggaranMaks(jarakKeBatang, palm * BISINDO_DUA.kBatangDekat),
+            Math.min(1, turun / (palm * BISINDO_DUA.kTurunMin))
+        ];
     });
     if (hurufK) {
-        return buatHasilHuruf("K", true);
+        tambah("K", hurufK);
     }
 
     // H: dua telunjuk tegak berdampingan dihubungkan jempol horizontal di tengah.
     if (telunjukTegak(h1, aspectRatio) && telunjukTegak(h2, aspectRatio)) {
         const jarakX = Math.abs(h1.lm[8].x - h2.lm[8].x) * aspectRatio;
-        if (jarakX > palm * 0.35 && jarakX < palm * 2.4) {
-            const adaJembatan = cocokkanPasangan(h1, h2, (sumber, target) => {
+        if (jarakX > palm * BISINDO_DUA.hJarakXMin && jarakX < palm * BISINDO_DUA.hJarakXMax) {
+            const jembatan = cocokkanPasangan(h1, h2, (sumber, target) => {
                 if (!apakahHorizontal(sumber.lm[2], sumber.lm[4], aspectRatio)) {
-                    return false;
+                    return null;
                 }
-                return jarakTitikKeSegmen(sumber.lm[4], target.lm[5], target.lm[8], aspectRatio) < palm * 0.75;
+                const jarak = jarakTitikKeSegmen(sumber.lm[4], target.lm[5], target.lm[8], aspectRatio);
+                if (jarak >= palm * BISINDO_DUA.hJembatanDekat) {
+                    return null;
+                }
+                return [
+                    kelonggaranMaks(jarak, palm * BISINDO_DUA.hJembatanDekat),
+                    kelonggaranMin(jarakX, palm * BISINDO_DUA.hJarakXMin)
+                ];
             });
-            if (adaJembatan) {
-                return buatHasilHuruf("H", true);
+            if (jembatan) {
+                tambah("H", jembatan);
             }
         }
     }
@@ -324,117 +452,166 @@ export function tebakBisindoDuaTangan(h1, h2, aspectRatio = 1) {
     // Y: bentuk V di atas dan telunjuk tegak menyangga di pangkal bawah.
     const hurufY = cocokkanPasangan(h1, h2, (atas, bawah) => {
         if (!telunjukTengah(atas.jari) || !telunjukTegak(bawah, aspectRatio)) {
-            return false;
+            return null;
         }
-        const dekatPangkal = jarak2D(bawah.lm[8], atas.lm[0], aspectRatio) < palm * 0.85 ||
-            jarak2D(bawah.lm[8], atas.lm[5], aspectRatio) < palm * 0.85;
-        return dekatPangkal && bawah.lm[0].y > atas.lm[5].y;
+        const jarakTerbaik = Math.min(
+            jarak2D(bawah.lm[8], atas.lm[0], aspectRatio),
+            jarak2D(bawah.lm[8], atas.lm[5], aspectRatio)
+        );
+        if (jarakTerbaik >= palm * BISINDO_DUA.yPangkalDekat || bawah.lm[0].y <= atas.lm[5].y) {
+            return null;
+        }
+        return [kelonggaranMaks(jarakTerbaik, palm * BISINDO_DUA.yPangkalDekat)];
     });
     if (hurufY) {
-        return buatHasilHuruf("Y", true);
+        tambah("Y", hurufY);
     }
 
     // P: telunjuk tegak vertikal dengan lingkaran/lengkungan kecil di bagian atas saja.
     const hurufP = cocokkanPasangan(h1, h2, (vert, atas) => {
         if (!telunjukTegak(vert, aspectRatio)) {
-            return false;
+            return null;
         }
         const dxVert = (vert.lm[8].x - vert.lm[5].x) * aspectRatio;
         const dyVert = vert.lm[5].y - vert.lm[8].y;
-        if (dyVert <= Math.abs(dxVert) * 1.6) {
-            return false;
+        if (dyVert <= Math.abs(dxVert) * BISINDO_SATU.rasioPPuncakMin) {
+            return null;
         }
         if (atas.jari.telunjuk || atas.jari.tengah || atas.jari.manis || atas.jari.kelingking) {
-            return false;
+            return null;
         }
-        const dekatPuncak = jarak2D(atas.lm[8], vert.lm[8], aspectRatio) < palm * 0.55;
+        const jarakPuncak = jarak2D(atas.lm[8], vert.lm[8], aspectRatio);
         const tinggiLingkar = jarak2D(atas.lm[4], atas.lm[8], aspectRatio);
-        return dekatPuncak &&
-            tinggiLingkar < palm * 0.65 &&
-            atas.lm[4].y < vert.lm[5].y - palm * 0.08;
+        const diAtas = atas.lm[4].y < vert.lm[5].y - palm * BISINDO_DUA.pTinggiMin;
+        if (
+            jarakPuncak >= palm * BISINDO_DUA.pPuncakDekat ||
+            tinggiLingkar >= palm * BISINDO_DUA.pLingkarTinggiMax ||
+            !diAtas
+        ) {
+            return null;
+        }
+        return [
+            kelonggaranMaks(jarakPuncak, palm * BISINDO_DUA.pPuncakDekat),
+            kelonggaranMaks(tinggiLingkar, palm * BISINDO_DUA.pLingkarTinggiMax)
+        ];
     });
     if (hurufP) {
-        return buatHasilHuruf("P", true);
+        tambah("P", hurufP);
     }
 
     // Q: lingkaran O disentuh telunjuk tangan lain dari arah bawah/samping.
     const hurufQ = cocokkanPasangan(h1, h2, (lingkar, penunjuk) => {
         if (!apakahHurufO(lingkar, aspectRatio) || !hanyaTelunjukLurus(penunjuk, aspectRatio)) {
-            return false;
+            return null;
         }
-        const dekatO = jarak2D(penunjuk.lm[8], lingkar.lm[4], aspectRatio) < palm * 0.75 ||
-            jarak2D(penunjuk.lm[8], lingkar.lm[8], aspectRatio) < palm * 0.75;
-        return dekatO && penunjuk.lm[0].y > lingkar.lm[8].y;
+        // Pembeda P vs Q: pada Q ujung telunjuk berada DI BAWAH lingkaran,
+        // sedangkan pada P lingkaran justru menempel di puncak batang tegak.
+        if (penunjuk.lm[8].y <= lingkar.lm[8].y) {
+            return null;
+        }
+        const jarakTerbaik = Math.min(
+            jarak2D(penunjuk.lm[8], lingkar.lm[4], aspectRatio),
+            jarak2D(penunjuk.lm[8], lingkar.lm[8], aspectRatio)
+        );
+        if (jarakTerbaik >= palm * BISINDO_DUA.qDekat || penunjuk.lm[0].y <= lingkar.lm[8].y) {
+            return null;
+        }
+        return [kelonggaranMaks(jarakTerbaik, palm * BISINDO_DUA.qDekat)];
     });
     if (hurufQ) {
-        return buatHasilHuruf("Q", true);
+        tambah("Q", hurufQ);
     }
 
-    // B: telunjuk tegak disentuh dua jari (telunjuk & tengah) di atas dan tengah batang, sedangkan jempol tidak menempel di pangkal bawah.
+    // B: telunjuk tegak disentuh dua jari (telunjuk & tengah) di atas dan tengah batang,
+    // sedangkan jempol tidak menempel di pangkal bawah.
     const hurufB = cocokkanPasangan(h1, h2, (vert, lengkung) => {
         if (!telunjukTegak(vert, aspectRatio) || lengkung.jari.kelingking) {
-            return false;
+            return null;
         }
-        const dekatAtas = jarak2D(lengkung.lm[8], vert.lm[8], aspectRatio) < palm * 0.5;
-        const dekatTengah = jarak2D(lengkung.lm[12], vert.lm[6], aspectRatio) < palm * 0.5;
+        const jarakAtas = jarak2D(lengkung.lm[8], vert.lm[8], aspectRatio);
+        const jarakTengah = jarak2D(lengkung.lm[12], vert.lm[6], aspectRatio);
         const jarakDuaUjung = jarak2D(lengkung.lm[8], lengkung.lm[12], aspectRatio);
-        return dekatAtas && dekatTengah && jarakDuaUjung > palm * 0.3;
+        if (
+            jarakAtas >= palm * BISINDO_DUA.bAtasDekat ||
+            jarakTengah >= palm * BISINDO_DUA.bTengahDekat ||
+            jarakDuaUjung <= palm * BISINDO_DUA.bUjungBerjarakMin
+        ) {
+            return null;
+        }
+        return [
+            kelonggaranMaks(jarakAtas, palm * BISINDO_DUA.bAtasDekat),
+            kelonggaranMaks(jarakTengah, palm * BISINDO_DUA.bTengahDekat)
+        ];
     });
     if (hurufB) {
-        return buatHasilHuruf("B", true);
+        tambah("B", hurufB);
     }
 
     // D: telunjuk tegak dengan lengkungan C penuh dari puncak sampai pangkal.
     const hurufD = cocokkanPasangan(h1, h2, (vert, lengkung) => {
         if (!telunjukTegak(vert, aspectRatio) || lengkung.jari.manis || lengkung.jari.kelingking) {
-            return false;
+            return null;
         }
-        return jarak2D(lengkung.lm[8], vert.lm[8], aspectRatio) < palm * 0.75 &&
-            jarak2D(lengkung.lm[4], vert.lm[5], aspectRatio) < palm * 0.85;
+        const jarakAtas = jarak2D(lengkung.lm[8], vert.lm[8], aspectRatio);
+        const jarakJempol = jarak2D(lengkung.lm[4], vert.lm[5], aspectRatio);
+        if (jarakAtas >= palm * BISINDO_DUA.dAtasDekat || jarakJempol >= palm * BISINDO_DUA.dJempolDekat) {
+            return null;
+        }
+        return [
+            kelonggaranMaks(jarakAtas, palm * BISINDO_DUA.dAtasDekat),
+            kelonggaranMaks(jarakJempol, palm * BISINDO_DUA.dJempolDekat)
+        ];
     });
     if (hurufD) {
-        return buatHasilHuruf("D", true);
+        tambah("D", hurufD);
     }
 
     // E: bentuk C dimasuki telunjuk horizontal di bagian tengah bukaan C.
     const hurufE = cocokkanPasangan(h1, h2, (cHand, penunjuk) => {
         if (!apakahHurufC(cHand, aspectRatio) || !hanyaTelunjukLurus(penunjuk, aspectRatio)) {
-            return false;
+            return null;
         }
         if (!apakahHorizontal(penunjuk.lm[5], penunjuk.lm[8], aspectRatio)) {
-            return false;
+            return null;
         }
         const tengahC = titikTengah(cHand.lm[8], cHand.lm[4]);
-        return jarak2D(penunjuk.lm[8], tengahC, aspectRatio) < palm * 0.75;
+        const jarak = jarak2D(penunjuk.lm[8], tengahC, aspectRatio);
+        if (jarak >= palm * BISINDO_DUA.eTengahDekat) {
+            return null;
+        }
+        return [kelonggaranMaks(jarak, palm * BISINDO_DUA.eTengahDekat)];
     });
     if (hurufE) {
-        return buatHasilHuruf("E", true);
+        tambah("E", hurufE);
     }
 
     // M & N: telapak terbuka ditumpangi 3 jari (M) atau 2 jari (N) di depannya.
     const hurufMN = cocokkanPasangan(h1, h2, (telapak, jariDepan) => {
-        const telapakTerbuka = telapak.jari.telunjuk && telapak.jari.tengah &&
-            telapak.jari.manis && telapak.jari.kelingking;
+        const telapakTerbuka =
+            telapak.jari.telunjuk && telapak.jari.tengah && telapak.jari.manis && telapak.jari.kelingking;
         if (!telapakTerbuka) {
             return null;
         }
         const pusatA = pusatTelapak(telapak.lm);
         const pusatB = pusatTelapak(jariDepan.lm);
-        const menempel = jarak2D(pusatA, pusatB, aspectRatio) < palm * 1.25 ||
-            jarak2D(jariDepan.lm[8], pusatA, aspectRatio) < palm * 0.95;
-        if (!menempel) {
+        const jarakPusat = jarak2D(pusatA, pusatB, aspectRatio);
+        const jarakUjung = jarak2D(jariDepan.lm[8], pusatA, aspectRatio);
+        if (jarakPusat >= palm * BISINDO_DUA.mnPusatDekat && jarakUjung >= palm * BISINDO_DUA.mnUjungDekat) {
             return null;
         }
+        const nilai = [
+            kelonggaranMaks(Math.min(jarakPusat, palm * BISINDO_DUA.mnPusatDekat), palm * BISINDO_DUA.mnPusatDekat)
+        ];
         if (jariDepan.jari.telunjuk && jariDepan.jari.tengah && jariDepan.jari.manis && !jariDepan.jari.kelingking) {
-            return "M";
+            return { huruf: "M", nilai };
         }
         if (telunjukTengah(jariDepan.jari) && !jariDepan.jari.jempol) {
-            return "N";
+            return { huruf: "N", nilai };
         }
         return null;
     });
     if (hurufMN) {
-        return buatHasilHuruf(hurufMN, true);
+        tambah(hurufMN.huruf, hurufMN.nilai);
     }
 
     // W: dua tangan U/V berdampingan membentuk W.
@@ -443,8 +620,11 @@ export function tebakBisindoDuaTangan(h1, h2, aspectRatio = 1) {
         const pusatB = pusatTelapak(h2.lm);
         const jarakX = Math.abs(pusatA.x - pusatB.x) * aspectRatio;
         const jarakY = Math.abs(pusatA.y - pusatB.y);
-        if (jarakX > palm * 0.55 && jarakY < palm * 0.9) {
-            return buatHasilHuruf("W", true);
+        if (jarakX > palm * BISINDO_DUA.wJarakXMin && jarakY < palm * BISINDO_DUA.wJarakYMax) {
+            tambah("W", [
+                kelonggaranMin(jarakX, palm * BISINDO_DUA.wJarakXMin),
+                kelonggaranMaks(jarakY, palm * BISINDO_DUA.wJarakYMax)
+            ]);
         }
     }
 
@@ -454,38 +634,70 @@ export function tebakBisindoDuaTangan(h1, h2, aspectRatio = 1) {
         const pusatB = pusatTelapak(h2.lm);
         const selisihX = Math.abs(pusatA.x - pusatB.x) * aspectRatio;
         const selisihY = Math.abs(pusatA.y - pusatB.y);
-        if (selisihX < palm * 0.95 && selisihY > palm * 0.35 && selisihY < palm * 1.65) {
-            return buatHasilHuruf("S", true);
+        if (
+            selisihX < palm * BISINDO_DUA.sSelisihXMax &&
+            selisihY > palm * BISINDO_DUA.sSelisihYMin &&
+            selisihY < palm * BISINDO_DUA.sSelisihYMax
+        ) {
+            tambah("S", [
+                kelonggaranMaks(selisihX, palm * BISINDO_DUA.sSelisihXMax),
+                kelonggaranMin(selisihY, palm * BISINDO_DUA.sSelisihYMin),
+                kelonggaranMaks(selisihY, palm * BISINDO_DUA.sSelisihYMax)
+            ]);
         }
     }
 
     // G: dua kepalan tangan ditumpuk vertikal.
-    if (h1.jari.jumlah === 0 && h2.jari.jumlah === 0 &&
-        !apakahHurufC(h1, aspectRatio) && !apakahHurufC(h2, aspectRatio) &&
-        !apakahHurufO(h1, aspectRatio) && !apakahHurufO(h2, aspectRatio)) {
+    if (
+        h1.jari.jumlah === 0 &&
+        h2.jari.jumlah === 0 &&
+        !apakahHurufC(h1, aspectRatio) &&
+        !apakahHurufC(h2, aspectRatio) &&
+        !apakahHurufO(h1, aspectRatio) &&
+        !apakahHurufO(h2, aspectRatio) &&
+        kepalanMeyakinkan(h1, aspectRatio) &&
+        kepalanMeyakinkan(h2, aspectRatio)
+    ) {
         const pusatA = pusatTelapak(h1.lm);
         const pusatB = pusatTelapak(h2.lm);
         const selisihX = Math.abs(pusatA.x - pusatB.x) * aspectRatio;
         const selisihY = Math.abs(pusatA.y - pusatB.y);
-        if (selisihX < palm * 0.9 && selisihY > palm * 0.3 && selisihY < palm * 1.6) {
-            return buatHasilHuruf("G", true);
+        if (
+            selisihX < palm * BISINDO_DUA.gSelisihXMax &&
+            selisihY > palm * BISINDO_DUA.gSelisihYMin &&
+            selisihY < palm * BISINDO_DUA.gSelisihYMax
+        ) {
+            tambah("G", [
+                kelonggaranMaks(selisihX, palm * BISINDO_DUA.gSelisihXMax),
+                kelonggaranMin(selisihY, palm * BISINDO_DUA.gSelisihYMin),
+                kelonggaranMaks(selisihY, palm * BISINDO_DUA.gSelisihYMax)
+            ]);
         }
     }
 
-    return null;
+    if (kandidat.length === 0) {
+        return null;
+    }
+
+    kandidat.sort((a, b) => b.keyakinan - a.keyakinan);
+    const terbaik = kandidat[0];
+    if (terbaik.keyakinan < KEYAKINAN.duaTanganMin) {
+        return null;
+    }
+    return buatHasilHuruf(terbaik.huruf, true, terbaik.keyakinan);
 }
 
 /**
  * Mengklasifikasikan huruf dinamis BISINDO (J: ayunan kelingking, R: jentik jari) dari riwayat frame.
  */
 export function deteksiBisindoDinamis(riwayatGerak, aspectRatio = 1) {
-    if (riwayatGerak.length < 4) {
+    if (riwayatGerak.length < STABILISASI.jendelaJentikMin) {
         return null;
     }
 
     const terbaru = riwayatGerak[riwayatGerak.length - 1];
     const palm = terbaru.ukuranTelapak;
-    if (palm < 1e-4) {
+    if (palm < EPSILON.ukuranTelapak) {
         return null;
     }
 
@@ -495,18 +707,22 @@ export function deteksiBisindoDinamis(riwayatGerak, aspectRatio = 1) {
         if (awal.jari.kelingking) {
             const deltaY = terbaru.lm[20].y - awal.lm[20].y;
             const deltaX = Math.abs(terbaru.lm[20].x - awal.lm[20].x) * aspectRatio;
-            if (deltaY > palm * 0.25 && deltaX > palm * 0.14) {
+            if (deltaY > palm * BISINDO_DINAMIS.jDeltaYMin && deltaX > palm * BISINDO_DINAMIS.jDeltaXMin) {
                 return buatHasilHuruf("J", false);
             }
         }
     }
 
     // R: menjentikkan jari (jempol & jari tengah cepat membuka dari jepitan dalam <= 5 frame tanpa membentuk C/jempol ke atas).
-    if (!terbaru.jari.telunjuk && !terbaru.jari.manis && !terbaru.jari.kelingking &&
+    if (
+        !terbaru.jari.telunjuk &&
+        !terbaru.jari.manis &&
+        !terbaru.jari.kelingking &&
         !apakahHurufC(terbaru, aspectRatio) &&
-        !(terbaru.jari.jempol && apakahJempolKeAtas(terbaru.lm, aspectRatio))) {
+        !(terbaru.jari.jempol && apakahJempolKeAtas(terbaru.lm, aspectRatio))
+    ) {
         const jarakSekarang = jarak2D(terbaru.lm[4], terbaru.lm[12], aspectRatio);
-        const mulaiCek = Math.max(0, riwayatGerak.length - 6);
+        const mulaiCek = Math.max(0, riwayatGerak.length - STABILISASI.jendelaJentikMax);
         let jarakMinimumTerbaru = Infinity;
         for (let i = mulaiCek; i < riwayatGerak.length - 1; i += 1) {
             const frame = riwayatGerak[i];
@@ -515,8 +731,11 @@ export function deteksiBisindoDinamis(riwayatGerak, aspectRatio = 1) {
                 jarakMinimumTerbaru = jarak;
             }
         }
-        if (jarakMinimumTerbaru < palm * 0.32 && jarakSekarang > palm * 0.68 &&
-            (jarakSekarang - jarakMinimumTerbaru) >= palm * 0.4) {
+        if (
+            jarakMinimumTerbaru < palm * BISINDO_DINAMIS.rJarakMinimumMax &&
+            jarakSekarang > palm * BISINDO_DINAMIS.rJarakSekarangMin &&
+            jarakSekarang - jarakMinimumTerbaru >= palm * BISINDO_DINAMIS.rLonjakanMin
+        ) {
             return buatHasilHuruf("R", false);
         }
     }
@@ -602,10 +821,8 @@ export function buatPelacakBisindo({
                 hasilDinamisTerkunci = null;
             }
 
-            kandidat = hasilDinamisTerkunci || tebakBisindoSatuTangan(
-                { ...tanganUtama, jari: jariStabil },
-                aspectRatio
-            );
+            kandidat =
+                hasilDinamisTerkunci || tebakBisindoSatuTangan({ ...tanganUtama, jari: jariStabil }, aspectRatio);
         } else {
             sisaTahanDinamis = 0;
             hasilDinamisTerkunci = null;
@@ -623,7 +840,7 @@ export function buatPelacakBisindo({
         }
 
         const adalahDinamis = Boolean(hasilDinamisTerkunci && kandidat.kode === hasilDinamisTerkunci.kode);
-        const ambang = adalahDinamis ? 1 : (hasilAktif ? ambangGanti : ambangAwal);
+        const ambang = adalahDinamis ? 1 : hasilAktif ? ambangGanti : ambangAwal;
         if (jumlahKandidatBeruntun >= ambang || (hasilAktif && hasilAktif.kode === kandidat.kode)) {
             hasilAktif = {
                 ...kandidat,

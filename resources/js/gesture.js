@@ -1,11 +1,13 @@
+import { EPSILON, JARI_LURUS, JEMPOL, PILIH_TANGAN, STABILISASI } from "./thresholds.js";
+
 export const NAMA_JARI = ["jempol", "telunjuk", "tengah", "manis", "kelingking"];
-export const RIWAYAT_JARI_MAX = 5;
-export const AMBANG_STABIL_AWAL = 2;
-export const AMBANG_STABIL_GANTI = 2;
-export const HILANG_BATAS_FRAME = 4;
+export const RIWAYAT_JARI_MAX = STABILISASI.riwayatJariMax;
+export const AMBANG_STABIL_AWAL = STABILISASI.ambangAwal;
+export const AMBANG_STABIL_GANTI = STABILISASI.ambangGanti;
+export const HILANG_BATAS_FRAME = STABILISASI.batasHilang;
 
 const POLA_GESTUR_STATIS = {
-    "11111": {
+    11111: {
         kode: "halo",
         nama: "Halo",
         desc: "Semua 5 jari terbuka lurus untuk menyapa."
@@ -35,12 +37,12 @@ const POLA_GESTUR_STATIS = {
         nama: "Empat",
         desc: "Empat jari terbuka lurus dengan jempol dilipat."
     },
-    "10001": {
+    10001: {
         kode: "panggil",
         nama: "Panggil",
         desc: "Jempol dan kelingking terbuka membentuk gestur Shaka."
     },
-    "11001": {
+    11001: {
         kode: "sayang",
         nama: "Sayang",
         desc: "Jempol, telunjuk, dan kelingking terbuka (I Love You)."
@@ -64,7 +66,7 @@ export function kosinusSudut(a, b, c, aspectRatio = 1) {
     const bcy = c.y - b.y;
     const lenAB = Math.hypot(abx, aby);
     const lenBC = Math.hypot(bcx, bcy);
-    if (lenAB < 1e-6 || lenBC < 1e-6) {
+    if (lenAB < EPSILON.panjangSegmen || lenBC < EPSILON.panjangSegmen) {
         return -1;
     }
     return (abx * bcx + aby * bcy) / (lenAB * lenBC);
@@ -79,9 +81,11 @@ export function apakahJariLurus(landmarks, mcpIdx, pipIdx, tipIdx, aspectRatio =
     const pip = landmarks[pipIdx];
     const tip = landmarks[tipIdx];
 
-    return jarak2D(tip, wrist, aspectRatio) > jarak2D(pip, wrist, aspectRatio) * 1.08 &&
-        jarak2D(tip, mcp, aspectRatio) > jarak2D(pip, mcp, aspectRatio) * 1.2 &&
-        kosinusSudut(mcp, pip, tip, aspectRatio) > 0.3;
+    return (
+        jarak2D(tip, wrist, aspectRatio) > jarak2D(pip, wrist, aspectRatio) * JARI_LURUS.tipWristMin &&
+        jarak2D(tip, mcp, aspectRatio) > jarak2D(pip, mcp, aspectRatio) * JARI_LURUS.tipMcpMin &&
+        kosinusSudut(mcp, pip, tip, aspectRatio) > JARI_LURUS.pipCosineMin
+    );
 }
 
 /**
@@ -90,12 +94,15 @@ export function apakahJariLurus(landmarks, mcpIdx, pipIdx, tipIdx, aspectRatio =
 export function hitungJari(landmarks, aspectRatio = 1) {
     const palmScale = jarak2D(landmarks[0], landmarks[9], aspectRatio);
     const jempol =
-        palmScale > 1e-4 &&
-        jarak2D(landmarks[4], landmarks[17], aspectRatio) > jarak2D(landmarks[3], landmarks[17], aspectRatio) * 1.05 &&
-        jarak2D(landmarks[4], landmarks[9], aspectRatio) > jarak2D(landmarks[3], landmarks[9], aspectRatio) * 1.05 &&
-        jarak2D(landmarks[4], landmarks[5], aspectRatio) > palmScale * 0.38 &&
-        jarak2D(landmarks[4], landmarks[2], aspectRatio) > jarak2D(landmarks[3], landmarks[2], aspectRatio) * 1.15 &&
-        kosinusSudut(landmarks[2], landmarks[3], landmarks[4], aspectRatio) > 0.35;
+        palmScale > EPSILON.ukuranTelapak &&
+        jarak2D(landmarks[4], landmarks[17], aspectRatio) >
+            jarak2D(landmarks[3], landmarks[17], aspectRatio) * JEMPOL.tipVsIndexMcpMin &&
+        jarak2D(landmarks[4], landmarks[9], aspectRatio) >
+            jarak2D(landmarks[3], landmarks[9], aspectRatio) * JEMPOL.tipVsInfoMin &&
+        jarak2D(landmarks[4], landmarks[5], aspectRatio) > palmScale * JEMPOL.tipVsPalmMin &&
+        jarak2D(landmarks[4], landmarks[2], aspectRatio) >
+            jarak2D(landmarks[3], landmarks[2], aspectRatio) * JEMPOL.tipsAgainstIndexTipMin &&
+        kosinusSudut(landmarks[2], landmarks[3], landmarks[4], aspectRatio) > JEMPOL.pipCosineMin;
 
     const telunjuk = apakahJariLurus(landmarks, 5, 6, 8, aspectRatio);
     const tengah = apakahJariLurus(landmarks, 9, 10, 12, aspectRatio);
@@ -112,10 +119,12 @@ export function hitungJari(landmarks, aspectRatio = 1) {
 export function apakahJempolKeAtas(landmarks, aspectRatio = 1) {
     const dx = (landmarks[4].x - landmarks[2].x) * aspectRatio;
     const dy = landmarks[4].y - landmarks[2].y;
-    return dy < 0 &&
+    return (
+        dy < 0 &&
         landmarks[4].y < landmarks[3].y &&
         landmarks[4].y < landmarks[5].y &&
-        -dy > Math.abs(dx) * 1.15;
+        -dy > Math.abs(dx) * JEMPOL.keAtasRasioVertikalMin
+    );
 }
 
 function buatKunciJari(jari) {
@@ -168,6 +177,9 @@ export function adalahIsyaratBernama(isyarat) {
  * Memilih satu tangan utama saat terdeteksi lebih dari satu tangan agar analisis tetap stabil.
  */
 export function pilihTanganUtama(daftarTangan, sisiSebelumnya = null) {
+    if (!daftarTangan || daftarTangan.length === 0) {
+        return null;
+    }
     if (daftarTangan.length === 1) {
         return daftarTangan[0];
     }
@@ -182,7 +194,7 @@ export function pilihTanganUtama(daftarTangan, sisiSebelumnya = null) {
         const maksUkuran = Math.max(terbaik.ukuranTelapak, kandidat.ukuranTelapak);
         if (maksUkuran > 0) {
             const selisihRelatif = Math.abs(kandidat.ukuranTelapak - terbaik.ukuranTelapak) / maksUkuran;
-            if (selisihRelatif > 0.12) {
+            if (selisihRelatif > PILIH_TANGAN.selisihUkuranTelapakMin) {
                 return kandidat.ukuranTelapak > terbaik.ukuranTelapak ? kandidat : terbaik;
             }
         }
@@ -281,10 +293,7 @@ export function buatPelacakStabil({
         }
 
         const ambang = isyaratAktif ? ambangGanti : ambangAwal;
-        if (
-            jumlahKandidatBeruntun >= ambang ||
-            (isyaratAktif && isyaratAktif.kode === isyaratKandidat.kode)
-        ) {
+        if (jumlahKandidatBeruntun >= ambang || (isyaratAktif && isyaratAktif.kode === isyaratKandidat.kode)) {
             isyaratAktif = {
                 ...isyaratKandidat,
                 jari: jariStabil
@@ -321,4 +330,3 @@ export function buatPelacakStabil({
         dapatkanSisiUtama
     };
 }
-

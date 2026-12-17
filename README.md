@@ -10,10 +10,16 @@ Seluruh pemrosesan kamera berjalan lokal di browser pengguna tanpa mengirim alir
 
 - **Landing Page (`/`)** — Halaman pengenalan SapaIsyarat, alur kerja, arsitektur pipeline, studi kasus penerapan, serta simulasi demo interaktif dengan Web Speech API (`id-ID`).
 - **Lab Deteksi Kamera (`/lab`)** — Halaman eksperimen pelacakan tangan real-time menggunakan kamera browser (`getUserMedia`) dan **MediaPipe HandLandmarker**:
-  - Deteksi hingga 2 tangan (21 titik sendi per tangan).
+  - Deteksi hingga 2 tangan (21 titik sendi per tangan) dengan fallback otomatis GPU → CPU dan penanganan kamera terputus.
   - Opsi tampilan nomor titik landmark (`0–20`) pada overlay canvas.
-  - Penghitungan status jari terbuka secara real-time (jempol, telunjuk, tengah, manis, kelingking).
-  - Pengenalan gestur dasar: **Halo** (5 jari terbuka) dan **Bagus** (jempol ke atas).
+  - Penghitungan status jari terbuka bebas-rotasi secara real-time (jempol, telunjuk, tengah, manis, kelingking) dengan stabilisasi antar-frame.
+  - **Mode Kombinasi Jari (9 gestur)**: **Halo**, **Bagus**, **Kepalan**, **Tunjuk**, **Damai**, **Tiga**, **Empat**, **Panggil**, dan **Sayang**.
+  - **Mode Alfabet BISINDO (A–Y, sesuai poster GERKATIN Solo)**:
+    - *1 Tangan Statis (6 huruf)*: **C, I, L, O, U, V**
+    - *2 Tangan Statis (17 huruf)*: **A, B, D, E, F, G, H, K, M, N, P, Q, S, T, W, X, Y**
+    - *1 Tangan Gerakan (2 huruf)*: **J** (ayunan kelingking), **R** (jentikan jari)
+    - *Catatan*: Huruf **Z** belum didukung karena membutuhkan pelacakan sendi siku/lengan bawah.
+  - Pembacaan suara hasil isyarat menggunakan Web Speech API (`id-ID`).
 
 ---
 
@@ -35,12 +41,20 @@ Seluruh pemrosesan kamera berjalan lokal di browser pengguna tanpa mengirim alir
 │   │   └── lab.css              # Gaya halaman Lab Kamera (selaras dengan landing page)
 │   ├── js/
 │   │   ├── app.js
-│   │   └── lab.js               # Logika MediaPipe HandLandmarker, kamera, & deteksi gestur
+│   │   ├── bisindo.js           # Klasifikasi alfabet BISINDO A–Y (1-tangan, 2-tangan, dinamis)
+│   │   ├── gesture.js           # Logika geometri jari, pemilihan tangan utama, & stabilisasi
+│   │   └── lab.js               # Kontrol kamera, MediaPipe HandLandmarker, UI Lab, & Web Speech
 │   └── views/
 │       ├── welcome.blade.php    # Landing page SapaIsyarat
 │       └── lab.blade.php        # Halaman Lab Deteksi Kamera (/lab)
 ├── routes/
-│   └── web.php                  # Route / dan /lab
+│   └── web.php                  # Route / (home) dan /lab
+├── tests/
+│   ├── Feature/
+│   │   └── LabPageTest.php      # Feature test halaman /lab dan route utama
+│   └── Unit/
+│       ├── bisindo.test.js      # Unit test klasifikasi huruf BISINDO A–Y
+│       └── gesture.test.js      # Unit test geometri jari & stabilisasi gestur
 └── vite.config.js               # Konfigurasi input asset Vite
 ```
 
@@ -84,6 +98,12 @@ Seluruh pemrosesan kamera berjalan lokal di browser pengguna tanpa mengirim alir
    Buka di browser:
    - Landing page: `http://127.0.0.1:8000`
    - Lab deteksi kamera: `http://127.0.0.1:8000/lab`
+
+6. **Menjalankan pengujian**
+   ```bash
+   php artisan test
+   node --test tests/Unit/gesture.test.js tests/Unit/bisindo.test.js
+   ```
 
 > **Catatan:** Akses kamera (`navigator.mediaDevices.getUserMedia`) membutuhkan konteks aman (`http://localhost`, `http://127.0.0.1`, atau `https://`) serta koneksi internet untuk memuat model & WASM MediaPipe dari CDN saat pertama kali dibuka.
 

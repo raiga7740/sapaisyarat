@@ -170,6 +170,11 @@ body {
     color: var(--accent);
 }
 
+.nav-back-link:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+}
+
 /* Header ringkas halaman Lab (latar mint #EEF4F2 selaras hero landing page) */
 .page-hero {
     background-color: var(--bg-mint);
@@ -187,6 +192,14 @@ body {
     max-width: 68ch;
 }
 
+.page-eyebrow-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 10px;
+}
+
 .page-eyebrow {
     font-family: var(--font-label);
     font-size: 0.75rem;
@@ -194,7 +207,17 @@ body {
     letter-spacing: 0.12em;
     text-transform: uppercase;
     color: var(--text-secondary);
-    margin-bottom: 8px;
+}
+
+.scope-badge {
+    font-family: var(--font-label);
+    font-size: 0.7rem;
+    font-weight: 500;
+    padding: 3px 9px;
+    border-radius: 999px;
+    background-color: var(--bg-surface);
+    border: 1px solid var(--border-mint);
+    color: var(--accent);
 }
 
 .page-title {
@@ -401,6 +424,11 @@ body {
     cursor: pointer;
 }
 
+.toggle-control input:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+}
+
 /* Panel analisis kanan */
 .result-card {
     background-color: var(--bg-mint);
@@ -408,6 +436,52 @@ body {
     border-radius: 10px;
     padding: 16px;
     margin-bottom: 18px;
+}
+
+.result-card-top {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+.result-copy {
+    min-width: 0;
+    flex: 1;
+}
+
+.btn-icon-speak {
+    width: 38px;
+    height: 38px;
+    flex-shrink: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 8px;
+    border: 1px solid var(--border-mint);
+    background-color: var(--bg-surface);
+    color: var(--text-primary);
+    cursor: pointer;
+    transition: border-color 0.15s ease, color 0.15s ease, transform 0.1s ease;
+}
+
+.btn-icon-speak svg {
+    width: 18px;
+    height: 18px;
+}
+
+.btn-icon-speak:hover {
+    border-color: var(--accent);
+    color: var(--accent);
+}
+
+.btn-icon-speak:active {
+    transform: scale(0.97);
+}
+
+.btn-icon-speak:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
 }
 
 .result-label {

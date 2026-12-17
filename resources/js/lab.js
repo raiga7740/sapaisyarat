@@ -15,6 +15,7 @@ const handTag = document.getElementById("handCountTag");
 const gestureName = document.getElementById("gestureName");
 const gestureDesc = document.getElementById("gestureDesc");
 const fingerCount = document.getElementById("fingerCount");
+const btnSuara = document.getElementById("speakResultBtn");
 const namaJari = ["jempol", "telunjuk", "tengah", "manis", "kelingking"];
 
 let handLandmarker = null;
@@ -132,8 +133,25 @@ function hitungJari(Lm) {
 
 function tebakIsyarat(jari, Lm) {
     if (jari.jumlah === 5) return { nama: "Halo", desc: "Semua 5 jari terbuka lurus untuk menyapa." };
-    if (jari.jempol && jari.jumlah === 1 && Lm[4].y < Lm[3].y) return { nama: "Bagus", desc: "jempol (titik 4) mengarah ke atas" };
-    return { nama: `${jari.jumlah} Jari Terbuka`, desc: "Coba buka 5 jari (Halo) atau acungkan jempol (Bagus)" };
+    if (jari.jempol && jari.jumlah === 1 && Lm[4].y < Lm[3].y) return { nama: "Bagus", desc: "Jempol (titik 4) mengarah ke atas." };
+    return { nama: `${jari.jumlah} Jari Terbuka`, desc: "Coba buka 5 jari (Halo) atau acungkan jempol (Bagus)." };
+}
+
+// Bacakan teks hasil isyarat menggunakan Web Speech API berbahasa Indonesia.
+if (btnSuara) {
+    if (!("speechSynthesis" in window)) {
+        btnSuara.disabled = true;
+        btnSuara.title = "Browser tidak mendukung fitur suara (Web Speech API).";
+    } else {
+        btnSuara.addEventListener("click", () => {
+            const teks = gestureName.textContent.trim();
+            if (!teks) return;
+            const ucapan = new SpeechSynthesisUtterance(teks);
+            ucapan.lang = "id-ID";
+            window.speechSynthesis.cancel();
+            window.speechSynthesis.speak(ucapan);
+        });
+    }
 }
 
 function aturStatus(pesan, tipe) {

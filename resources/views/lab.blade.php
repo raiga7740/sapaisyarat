@@ -32,8 +32,8 @@
             </a>
 
             <div class="topbar-actions">
-                <div class="system-badge" id="statusBox">
-                    <span class="status-dot" id="statusDot"></span>
+                <div class="system-badge" id="statusBox" role="status" aria-live="polite">
+                    <span class="status-dot" id="statusDot" aria-hidden="true"></span>
                     <span id="statusText">Menyiapkan MediaPipe...</span>
                 </div>
 
@@ -48,7 +48,10 @@
     <section class="page-hero">
         <div class="page-hero-inner">
             <div class="page-hero-copy">
-                <p class="page-eyebrow">DETEKSI BAHASA ISYARAT REAL-TIME</p>
+                <div class="page-eyebrow-row">
+                    <p class="page-eyebrow">DETEKSI BAHASA ISYARAT REAL-TIME</p>
+                    <span class="scope-badge">Tahap 1 · Pelacakan Tangan (21 Titik)</span>
+                </div>
                 <h1 class="page-title">Lab Pelacakan Tangan MediaPipe</h1>
                 <p class="page-desc">
                     Uji pengenalan gestur dasar BISINDO langsung dari kamera browser Anda. Seluruh pemrosesan berjalan
@@ -84,7 +87,7 @@
                 </div>
 
                 <div class="controls">
-                    <button id="toggleCameraBtn" class="btn btn-primary" disabled>
+                    <button id="toggleCameraBtn" class="btn btn-primary" type="button" disabled>
                         Memuat AI MediaPipe...
                     </button>
 
@@ -102,11 +105,24 @@
                 </div>
 
                 <div class="result-card">
-                    <span class="result-label">Isyarat Terdeteksi</span>
-                    <div id="gestureName" class="result-title">Menunggu Kamera</div>
-                    <p id="gestureDesc" class="result-desc">
-                        Nyalakan kamera lalu arahkan telapak tangan ke layar.
-                    </p>
+                    <div class="result-card-top">
+                        <div class="result-copy" aria-live="polite" aria-atomic="true">
+                            <span class="result-label">Isyarat Terdeteksi</span>
+                            <div id="gestureName" class="result-title">Menunggu Kamera</div>
+                            <p id="gestureDesc" class="result-desc">
+                                Nyalakan kamera lalu arahkan telapak tangan ke layar.
+                            </p>
+                        </div>
+                        <button id="speakResultBtn" class="btn-icon-speak" type="button"
+                            aria-label="Bacakan hasil isyarat dengan suara" title="Bacakan hasil isyarat">
+                            <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                                <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
+                                <path d="M15.54 8.46a5 5 0 0 1 0 7.07" />
+                                <path d="M19.07 4.93a10 10 0 0 1 0 14.14" />
+                            </svg>
+                        </button>
+                    </div>
                 </div>
 
                 <div class="fingers-section">

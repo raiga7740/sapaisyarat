@@ -12,15 +12,18 @@
     --font-body: 'DM Sans', ui-sans-serif, system-ui, sans-serif;
     --font-label: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
 
-    --color-canvas: #FAFAFA;
+    --color-canvas: #F7F5F0;
     --color-surface: #FFFFFF;
-    --color-border: #E4E4E7;
-    --color-ink: #18181B;
-    --color-muted: #52525B;
-    --color-accent: #0F766E;
-    --color-accent-hover: #115E59;
+    --color-paper: #EFECE5;
+    --color-border: #DDD8CE;
+    --color-ink: #171918;
+    --color-muted: #575A56;
+    --color-accent: #14533C;
+    --color-accent-hover: #0E3D2C;
+    --color-accent-soft: #E7EFEA;
+    --color-ochre: #B45309;
 }
 
-.material-symbols-outlined {
-    font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 20;
+details summary::-webkit-details-marker {
+    display: none;
 }

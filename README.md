@@ -38,25 +38,82 @@ Seluruh pemrosesan kamera berjalan lokal di browser pengguna tanpa mengirim alir
 ├── resources/
 │   ├── css/
 │   │   ├── app.css
-│   │   └── lab.css              # Gaya halaman Lab Kamera (selaras dengan landing page)
+│   │   └── lab.css              # Gaya halaman Lab & Alat Rekam (selaras dengan landing page)
 │   ├── js/
-│   │   ├── app.js
 │   │   ├── bisindo.js           # Klasifikasi alfabet BISINDO A–Y (1-tangan, 2-tangan, dinamis)
-│   │   ├── gesture.js           # Logika geometri jari, pemilihan tangan utama, & stabilisasi
-│   │   └── lab.js               # Kontrol kamera, MediaPipe HandLandmarker, UI Lab, & Web Speech
+│   │   ├── gesture.js           # Geometri jari, pemilihan tangan utama, & stabilisasi
+│   │   ├── thresholds.js        # Seluruh ambang numerik klasifikasi (satu tempat untuk tuning)
+│   │   ├── kamera.js            # Lifecycle getUserMedia: izin, track ended, pembersihan
+│   │   ├── ui.js                # Pembaruan DOM dengan dirty check
+│   │   ├── renderer.js          # Overlay canvas: koneksi sendi, nomor titik, rasio tampilan
+│   │   ├── rekaman.js           # Skema & validasi berkas rekaman landmark
+│   │   ├── evaluasi.js          # Evaluasi akurasi classifier memakai rekaman
+│   │   ├── lab.js               # Glue halaman Lab (/lab)
+│   │   └── rekaman-halaman.js   # Glue alat rekam (/lab/rekaman)
 │   └── views/
 │       ├── welcome.blade.php    # Landing page SapaIsyarat
-│       └── lab.blade.php        # Halaman Lab Deteksi Kamera (/lab)
+│       ├── lab.blade.php        # Halaman Lab Deteksi Kamera (/lab)
+│       └── rekaman.blade.php    # Alat rekam landmark (/lab/rekaman)
 ├── routes/
-│   └── web.php                  # Route / (home) dan /lab
+│   └── web.php                  # Route / , /lab , /lab/rekaman
+├── scripts/
+│   └── evaluasi-rekaman.mjs     # npm run evaluasi (akurasi dari tests/fixtures/rekaman)
 ├── tests/
 │   ├── Feature/
 │   │   └── LabPageTest.php      # Feature test halaman /lab dan route utama
+│   ├── support/
+│   │   └── dom-palsu.js         # Stub DOM untuk menguji modul lab di Node
+│   ├── fixtures/
+│   │   └── rekaman/             # Berkas JSON rekaman landmark (contoh sintetis + rekaman nyata)
 │   └── Unit/
-│       ├── bisindo.test.js      # Unit test klasifikasi huruf BISINDO A–Y
-│       └── gesture.test.js      # Unit test geometri jari & stabilisasi gestur
+│       ├── bisindo.test.js         # Klasifikasi huruf BISINDO A–Y
+│       ├── bisindoKalibrasi.test.js# Batas false positive & recall classifier
+│       ├── gesture.test.js         # Geometri jari & stabilisasi gestur
+│       ├── kamera.test.js          # Lifecycle kamera
+│       ├── renderer.test.js        # Overlay canvas
+│       ├── ui.test.js              # Pembaruan DOM & badge keyakinan
+│       ├── rekaman.test.js         # Skema & validasi rekaman
+│       ├── evaluasi.test.js        # Evaluasi akurasi
+│       └── labGlue.test.js         # Regresi alur tombol kamera di /lab
 └── vite.config.js               # Konfigurasi input asset Vite
 ```
+
+---
+
+## Keyakinan Klasifikasi
+
+Setiap hasil huruf membawa skor `keyakinan` (0–1) yang ditampilkan di halaman Lab.
+Skor mengukur seberapa jauh sebuah aturan melewati batasnya, bukan sekadar
+lulus/gagal, sehingga pose yang hanya "nyaris cocok" ditolak alih-alih dipaksa
+menjadi huruf. Ambangnya ada di `resources/js/thresholds.js` (`KEYAKINAN`).
+
+Angka acuan (20.000 pasangan landmark acak, `tests/Unit/bisindoKalibrasi.test.js`):
+
+| Kondisi | False positive |
+| --- | --- |
+| Tanpa gerbang keyakinan | 5.48% (1096 dari 20.000, hampir semua terbaca "G") |
+| Dengan gerbang keyakinan | 0.50% (100 dari 20.000) |
+
+Recall pose huruf asli dengan derau ringan (sigma 0.004) tetap 79–100% per huruf.
+
+---
+
+## Alat Rekam Landmark (`/lab/rekaman`)
+
+Halaman internal untuk merekam pose tangan nyata menjadi berkas JSON, agar unit
+test tidak hanya bergantung pada pose sintetis.
+
+1. Buka `/lab/rekaman`, nyalakan kamera, tahan satu pose.
+2. Isi label (`Huruf P`, atau `halo`), tekan **Mulai Rekam** (maksimal 90 frame).
+3. Tekan **Simpan JSON**; halaman menampilkan akurasi frame tersebut dan mengunduh berkas.
+4. Pindahkan berkas ke `tests/fixtures/rekaman/`, lalu jalankan `npm run evaluasi`.
+
+Skema berkas didokumentasikan di `resources/js/rekaman.js`. Hanya koordinat
+21 titik per tangan yang disimpan, tidak ada video.
+
+> Berkas contoh `contoh-huruf-o.json` dan `contoh-huruf-c.json` bertanda
+> `"sumber": "sintetis"`. Itu hanya untuk menguji pipeline, bukan bukti akurasi
+> pada tangan manusia. Ganti dengan rekaman kamera Anda sendiri.
 
 ---
 
@@ -101,8 +158,11 @@ Seluruh pemrosesan kamera berjalan lokal di browser pengguna tanpa mengirim alir
 
 6. **Menjalankan pengujian**
    ```bash
-   php artisan test
-   node --test tests/Unit/gesture.test.js tests/Unit/bisindo.test.js
+   npm test                                   # unit test JS (node:test)
+   npm run lint                               # ESLint
+   npm run format:check                       # Prettier
+   php artisan test                           # PHPUnit
+   npm run evaluasi                           # akurasi dari rekaman nyata
    ```
 
 > **Catatan:** Akses kamera (`navigator.mediaDevices.getUserMedia`) membutuhkan konteks aman (`http://localhost`, `http://127.0.0.1`, atau `https://`) serta koneksi internet untuk memuat model & WASM MediaPipe dari CDN saat pertama kali dibuka.

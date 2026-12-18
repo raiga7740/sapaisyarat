@@ -42,6 +42,21 @@
             </nav>
 
             <div class="flex items-center gap-2">
+                @auth
+                    <a class="hidden rounded-lg border border-border bg-surface px-3.5 py-2 text-sm font-medium text-ink transition-colors hover:border-accent hover:text-accent sm:inline-flex"
+                        href="{{ route('dashboard') }}">
+                        Dashboard
+                    </a>
+                @else
+                    <a class="hidden rounded-lg px-3 py-2 text-sm font-medium text-muted transition-colors hover:text-ink sm:inline-flex"
+                        href="{{ route('login') }}">
+                        Masuk
+                    </a>
+                    <a class="hidden rounded-lg border border-border bg-surface px-3.5 py-2 text-sm font-medium text-ink transition-colors hover:border-accent hover:text-accent sm:inline-flex"
+                        href="{{ route('register') }}">
+                        Daftar
+                    </a>
+                @endauth
                 <a class="inline-flex items-center gap-2 rounded-lg bg-accent px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-accent-hover focus:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2"
                     href="{{ route('lab') }}">
                     <span>Buka Kamera</span>
@@ -66,6 +81,15 @@
                 href="#cara-kerja">Cara Kerja</a>
             <a class="block rounded-md px-3 py-2 text-sm font-medium text-muted transition-colors hover:bg-canvas hover:text-ink"
                 href="#faq">Pertanyaan</a>
+            @auth
+                <a class="block rounded-md px-3 py-2 text-sm font-medium text-accent transition-colors hover:bg-canvas"
+                    href="{{ route('dashboard') }}">Dashboard</a>
+            @else
+                <a class="block rounded-md px-3 py-2 text-sm font-medium text-muted transition-colors hover:bg-canvas hover:text-ink"
+                    href="{{ route('login') }}">Masuk</a>
+                <a class="block rounded-md px-3 py-2 text-sm font-medium text-accent transition-colors hover:bg-canvas"
+                    href="{{ route('register') }}">Daftar</a>
+            @endauth
         </nav>
     </header>
 

@@ -46,7 +46,6 @@ Konfigurasi: `numHands: 2`, `runningMode: "VIDEO"`, fallback GPU → CPU.
 | `evaluasi.js` | 150 | Evaluasi akurasi classifier |
 | `thresholds.js` | 132 | **Semua** ambang numerik (satu sumber kebenaran) |
 | `renderer.js` | 114 | Overlay canvas |
-| `app.js` | 3 | Kosong, sudah dilepas dari Vite (calon hapus) |
 
 ### Cakupan isyarat
 
@@ -99,8 +98,8 @@ npm run evaluasi      LULUS
 - **Jangan commit, push, atau menulis ulang histori** tanpa perintah eksplisit
   user. Saat handoff ini dibuat ada 38 entri `git status`: 17 modified dan
   21 untracked. Itu kerja yang belum di-commit dan harus dipertahankan.
-- **Jangan hapus `resources/js/app.js`** tanpa izin user. Sudah dua kali
-  ditanyakan, belum dijawab.
+- `resources/js/app.js` sudah dihapus atas izin user (isinya hanya `//` dan tidak
+  dirujuk di mana pun).
 - **Jangan melemahkan `tests/Unit/bisindoKalibrasi.test.js`** untuk meloloskan
   perubahan ambang. Kalau ambang sengaja diubah: ukur ulang dengan 20.000 sampel,
   perbarui angka di test **dan** alasan di komentarnya.
@@ -223,8 +222,7 @@ nyata tersedia, agar regresi akurasi tertangkap di PR.
 CI memakai `node-version: "22"`, lokal 24.22.2. Naikkan ke 24 atau turunkan
 lokal, satu versi saja.
 
-**6d. Putuskan nasib `resources/js/app.js`** (3 byte, hanya berisi `//`).
-Sudah dilepas dari `vite.config.js` dan `welcome.blade.php`. Menunggu izin hapus.
+**6d. `resources/js/app.js`** — sudah dihapus atas izin user.
 
 **6e. Dukung huruf Z, atau dokumentasikan bahwa Z memang tidak didukung.**
 Daftar huruf berhenti di Y. Landmark acak tidak pernah menghasilkan Z. Kalau Z

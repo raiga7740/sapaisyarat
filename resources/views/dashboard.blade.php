@@ -96,9 +96,9 @@
             <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
                 <div class="rounded-2xl border border-border bg-surface p-5">
                     <p class="font-label text-xs uppercase tracking-wider text-muted">Cakupan Huruf BISINDO</p>
-                    <p class="mt-2 font-headline text-3xl font-bold text-ink">25 <span class="text-base font-medium text-muted">/ 26</span></p>
+                    <p class="mt-2 font-headline text-3xl font-bold text-ink">{{ $totalLetters }} <span class="text-base font-medium text-muted">/ {{ $totalAlphabet }}</span></p>
                     <p class="mt-2 text-xs text-muted">
-                        Huruf A–Y aktif (6 statis 1 tangan, 17 statis 2 tangan, 2 dinamis J &amp; R). Huruf Z belum didukung.
+                        Huruf A–Y aktif ({{ $bisindoGroups[0]['count'] }} statis 1 tangan, {{ $bisindoGroups[1]['count'] }} statis 2 tangan, {{ $bisindoGroups[2]['count'] }} dinamis J &amp; R). Huruf Z belum didukung.
                     </p>
                 </div>
 
@@ -132,7 +132,7 @@
                         <p class="text-xs text-muted">Panduan kelompok huruf berdasarkan jumlah tangan dan gerakan.</p>
                     </div>
                     <span class="rounded-full bg-accent-soft px-3 py-1 font-label text-xs font-medium text-accent">
-                        25 Huruf Aktif
+                        {{ $totalLetters }} Huruf Aktif
                     </span>
                 </div>
 
@@ -157,7 +157,7 @@
 
                 <div class="rounded-xl border border-border bg-canvas/60 p-4">
                     <div class="mb-2.5 flex items-center justify-between">
-                        <h3 class="text-sm font-semibold text-ink">9 Gestur Dasar</h3>
+                        <h3 class="text-sm font-semibold text-ink">{{ count($basicGestures) }} Gestur Dasar</h3>
                         <span class="font-label text-xs text-muted">Mode Dasar</span>
                     </div>
                     <div class="flex flex-wrap gap-2">
@@ -210,7 +210,12 @@
 
             const hasCameraApi = Boolean(navigator.mediaDevices && navigator.mediaDevices.getUserMedia);
             const canvas = document.createElement('canvas');
-            const hasWebGL = Boolean(canvas.getContext('webgl2') || canvas.getContext('webgl'));
+            const gl = canvas.getContext('webgl2') || canvas.getContext('webgl');
+            const hasWebGL = Boolean(gl);
+
+            if (gl && gl.getExtension('WEBGL_lose_context')) {
+                gl.getExtension('WEBGL_lose_context').loseContext();
+            }
 
             if (hasCameraApi && hasWebGL) {
                 dot.classList.remove('bg-ochre');
@@ -223,6 +228,8 @@
                 status.textContent = 'Siap (Mode CPU)';
                 detail.textContent = 'Kamera tersedia. Inferensi akan memakai fallback CPU bila WebGL tidak aktif.';
             } else {
+                dot.classList.remove('bg-ochre');
+                dot.classList.add('bg-red-500');
                 status.textContent = 'Kamera Tidak Tersedia';
                 detail.textContent = 'Gunakan HTTPS atau localhost di browser modern untuk mengakses webcam.';
             }

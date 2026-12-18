@@ -15,20 +15,24 @@ class DashboardController extends Controller
         $bisindoGroups = [
             [
                 'label' => 'Statis 1 Tangan',
-                'count' => 6,
                 'letters' => ['C', 'I', 'L', 'O', 'U', 'V'],
             ],
             [
                 'label' => 'Statis 2 Tangan',
-                'count' => 17,
                 'letters' => ['A', 'B', 'D', 'E', 'F', 'G', 'H', 'K', 'M', 'N', 'P', 'Q', 'S', 'T', 'W', 'X', 'Y'],
             ],
             [
                 'label' => 'Dinamis (Gerakan)',
-                'count' => 2,
                 'letters' => ['J', 'R'],
             ],
         ];
+
+        $bisindoGroups = array_map(
+            fn (array $group): array => [...$group, 'count' => count($group['letters'])],
+            $bisindoGroups,
+        );
+
+        $totalLetters = array_sum(array_column($bisindoGroups, 'count'));
 
         $basicGestures = [
             'Bagus',
@@ -45,6 +49,8 @@ class DashboardController extends Controller
         return view('dashboard', [
             'user' => $request->user(),
             'bisindoGroups' => $bisindoGroups,
+            'totalLetters' => $totalLetters,
+            'totalAlphabet' => 26,
             'basicGestures' => $basicGestures,
         ]);
     }

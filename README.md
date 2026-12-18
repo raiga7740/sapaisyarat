@@ -8,7 +8,13 @@ Seluruh pemrosesan kamera berjalan lokal di browser pengguna tanpa mengirim alir
 
 ## Fitur Utama
 
-- **Landing Page (`/`)** — Halaman pengenalan SapaIsyarat, alur kerja, arsitektur pipeline, studi kasus penerapan, serta simulasi demo interaktif dengan Web Speech API (`id-ID`).
+- **Landing Page (`/`)** — Halaman pengenalan SapaIsyarat, alur kerja, arsitektur pipeline, studi kasus penerapan, serta simulasi demo interaktif dengan Web Speech API (`id-ID`). Navigasi menampilkan tautan **Dashboard** atau **Masuk/Daftar** sesuai status login.
+- **Autentikasi (`/login`, `/register`, `POST /logout`)**:
+  - Pendaftaran akun baru dengan validasi nama, email unik, dan kata sandi minimal 8 karakter (maksimal 72 karakter) yang dikonfirmasi ulang.
+  - Login dengan opsi **Ingat saya**, pembatasan 5 percobaan gagal per email+IP, dan pesan validasi berbahasa Indonesia (`lang/id`).
+  - Email dinormalisasi (huruf kecil + trim) di login maupun register, sehingga login tidak membedakan huruf besar/kecil.
+  - Logout membatalkan sesi dan merotasi token CSRF.
+- **Dashboard (`/dashboard`, wajib login)** — Ringkasan cakupan huruf BISINDO (6 statis 1 tangan, 17 statis 2 tangan, 2 dinamis), 9 gestur dasar, kamus referensi cepat, pemeriksaan kesiapan kamera + WebGL di browser, info akun, serta tautan cepat ke Lab dan alat rekam.
 - **Lab Deteksi Kamera (`/lab`)** — Halaman eksperimen pelacakan tangan real-time menggunakan kamera browser (`getUserMedia`) dan **MediaPipe HandLandmarker**:
   - Deteksi hingga 2 tangan (21 titik sendi per tangan) dengan fallback otomatis GPU → CPU dan penanganan kamera terputus.
   - Opsi tampilan nomor titik landmark (`0–20`) pada overlay canvas.
@@ -35,6 +41,23 @@ Seluruh pemrosesan kamera berjalan lokal di browser pengguna tanpa mengirim alir
 ## Struktur File Penting
 
 ```text
+├── app/
+│   ├── Http/
+│   │   ├── Controllers/
+│   │   │   ├── DashboardController.php        # Data ringkasan dashboard (grup huruf & gestur)
+│   │   │   └── Auth/
+│   │   │       ├── AuthenticatedSessionController.php # Login, logout, regenerasi sesi
+│   │   │       └── RegisteredUserController.php       # Pendaftaran akun baru
+│   │   └── Requests/
+│   │       └── Auth/
+│   │           ├── LoginRequest.php           # Validasi + rate limit login (5 percobaan)
+│   │           └── RegisterRequest.php        # Validasi + normalisasi email register
+│   └── Models/
+│       └── User.php
+├── lang/
+│   └── id/
+│       ├── auth.php                           # Pesan autentikasi Indonesia
+│       └── validation.php                     # Pesan validasi Indonesia
 ├── resources/
 │   ├── css/
 │   │   ├── app.css
@@ -52,15 +75,27 @@ Seluruh pemrosesan kamera berjalan lokal di browser pengguna tanpa mengirim alir
 │   │   └── rekaman-halaman.js   # Glue alat rekam (/lab/rekaman)
 │   └── views/
 │       ├── welcome.blade.php    # Landing page SapaIsyarat
+│       ├── dashboard.blade.php  # Dashboard pengguna (wajib login)
+│       ├── auth/
+│       │   ├── login.blade.php  # Halaman masuk
+│       │   └── register.blade.php # Halaman daftar
 │       ├── lab.blade.php        # Halaman Lab Deteksi Kamera (/lab)
 │       └── rekaman.blade.php    # Alat rekam landmark (/lab/rekaman)
 ├── routes/
-│   └── web.php                  # Route / , /lab , /lab/rekaman
+│   └── web.php                  # Route / , /dashboard , /login , /register , /logout , /lab , /lab/rekaman
+├── database/
+│   ├── migrations/              # Tabel users, cache, jobs (termasuk session)
+│   └── factories/
+│       └── UserFactory.php
 ├── scripts/
 │   └── evaluasi-rekaman.mjs     # npm run evaluasi (akurasi dari tests/fixtures/rekaman)
 ├── tests/
 │   ├── Feature/
-│   │   └── LabPageTest.php      # Feature test halaman /lab dan route utama
+│   │   ├── DashboardTest.php    # Akses dashboard: tamu diarahkan ke login, user melihat data
+│   │   ├── LabPageTest.php      # Feature test halaman /lab dan route utama
+│   │   └── Auth/
+│   │       ├── AuthenticationTest.php # Login, logout, throttle, email case-insensitive, pesan Indonesia
+│   │       └── RegistrationTest.php   # Registrasi, email duplikat, normalisasi, throttle, batas password
 │   ├── support/
 │   │   └── dom-palsu.js         # Stub DOM untuk menguji modul lab di Node
 │   ├── fixtures/
@@ -143,20 +178,29 @@ Skema berkas didokumentasikan di `resources/js/rekaman.js`. Hanya koordinat
    php artisan key:generate
    ```
 
-4. **Build aset frontend**
+4. **Migrasi database**
+   ```bash
+   php artisan migrate
+   ```
+   Tabel `users` dan `sessions` dibuat di sini; sesi login disimpan di database (`SESSION_DRIVER=database`).
+
+5. **Build aset frontend**
    ```bash
    npm run build
    ```
 
-5. **Jalankan server lokal**
+6. **Jalankan server lokal**
    ```bash
    php artisan serve
    ```
    Buka di browser:
    - Landing page: `http://127.0.0.1:8000`
-   - Lab deteksi kamera: `http://127.0.0.1:8000/lab`
+   - Daftar akun: `http://127.0.0.1:8000/register`
+   - Masuk: `http://127.0.0.1:8000/login`
+   - Dashboard (setelah login): `http://127.0.0.1:8000/dashboard`
+   - Lab deteksi kamera: `http://127.0.0.1:8000/lab` (tetap dapat diakses tanpa login)
 
-6. **Menjalankan pengujian**
+7. **Menjalankan pengujian**
    ```bash
    npm test                                   # unit test JS (node:test)
    npm run lint                               # ESLint

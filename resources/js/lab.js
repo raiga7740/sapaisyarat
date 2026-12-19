@@ -276,7 +276,7 @@ function prosesHasilKuis(nama) {
         return;
     }
     quizFeedback.textContent = hasil.benar ? `Benar! ${nama}` : `Belum tepat: ${nama}`;
-    quizFeedback.className = `mt-2 min-h-5 text-xs ${hasil.benar ? "text-accent" : "text-red-600"}`;
+    quizFeedback.className = `quiz-feedback ${hasil.benar ? "is-correct" : "is-wrong"}`;
     if (nextQuizBtn) {
         nextQuizBtn.disabled = !hasil.benar;
     }
@@ -288,7 +288,7 @@ function mulaiKuis() {
     kuis.pilihMode(modeDeteksi);
     if (quizFeedback) {
         quizFeedback.textContent = "Tunjukkan target dengan tangan Anda.";
-        quizFeedback.className = "mt-2 min-h-5 text-xs text-muted";
+        quizFeedback.className = "quiz-feedback";
     }
     if (startQuizBtn) {
         startQuizBtn.textContent = "Mulai Ulang";
@@ -305,7 +305,7 @@ nextQuizBtn?.addEventListener("click", () => {
     nextQuizBtn.disabled = true;
     if (quizFeedback) {
         quizFeedback.textContent = "Target baru siap.";
-        quizFeedback.className = "mt-2 min-h-5 text-xs text-muted";
+        quizFeedback.className = "quiz-feedback";
     }
     perbaruiTampilanKuis();
 });

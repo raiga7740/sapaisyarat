@@ -137,18 +137,18 @@
                     </div>
                 </div>
 
-                <section id="quizPanel" class="mt-4 rounded-xl border border-border bg-canvas/60 p-4" aria-labelledby="quizHeading">
-                    <div class="flex items-start justify-between gap-3">
+                <section id="quizPanel" class="quiz-card" aria-labelledby="quizHeading">
+                    <div class="quiz-header">
                         <div>
                             <p class="section-label">Mode Latihan</p>
-                            <h3 id="quizHeading" class="mt-1 text-sm font-semibold text-ink">Tantangan Isyarat</h3>
+                            <h3 id="quizHeading" class="quiz-title">Tantangan Isyarat</h3>
                         </div>
-                        <span id="quizScore" class="font-label text-xs text-muted">0 / 0 benar</span>
+                        <span id="quizScore" class="quiz-score">0 / 0 benar</span>
                     </div>
-                    <p class="mt-3 text-xs text-muted">Tunjukkan isyarat sesuai target berikut:</p>
-                    <p id="quizTarget" class="mt-1 font-headline text-xl font-bold text-accent">Siap memulai</p>
-                    <p id="quizFeedback" class="mt-2 min-h-5 text-xs text-muted" role="status" aria-live="polite"></p>
-                    <div class="mt-3 flex flex-wrap gap-2">
+                    <p class="quiz-prompt">Tunjukkan isyarat sesuai target berikut:</p>
+                    <p id="quizTarget" class="quiz-target">Siap memulai</p>
+                    <p id="quizFeedback" class="quiz-feedback" role="status" aria-live="polite"></p>
+                    <div class="quiz-actions">
                         <button id="startQuizBtn" type="button" class="btn btn-secondary">Mulai Latihan</button>
                         <button id="nextQuizBtn" type="button" class="btn btn-ghost" disabled>Target Berikutnya</button>
                     </div>

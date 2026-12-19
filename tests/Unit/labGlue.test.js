@@ -80,10 +80,13 @@ function siapkanLab({ gagalSekali = true, direktoriKerja } = {}) {
     // Impor relatif diarahkan ke sumber asli supaya modul tidak perlu disalin.
     const sumber = fs
         .readFileSync(SUMBER_LAB, "utf8")
-        .replace(/from "\.\/(gesture|bisindo|kamera|ui|renderer|mediapipe)\.js"/g, (_, nama) => {
-            const url = pathToFileURL(path.join(AKAR, `resources/js/${nama}.js`)).href;
-            return `from ${JSON.stringify(url)}`;
-        });
+        .replace(
+            /from "\.\/(gesture|bisindo|kamera|ui|renderer|mediapipe|preferensi|statistik|kuis)\.js"/g,
+            (_, nama) => {
+                const url = pathToFileURL(path.join(AKAR, `resources/js/${nama}.js`)).href;
+                return `from ${JSON.stringify(url)}`;
+            }
+        );
     fs.writeFileSync(
         path.join(tiruan, "vision_bundle.mjs"),
         `export class FilesetResolver {

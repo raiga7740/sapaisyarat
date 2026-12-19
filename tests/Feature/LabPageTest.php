@@ -54,6 +54,10 @@ class LabPageTest extends TestCase
         $response->assertOk()
             ->assertSee('id="modeBasicBtn"', false)
             ->assertSee('id="modeBisindoBtn"', false)
+            ->assertSee('id="quizPanel"', false)
+            ->assertSee('id="quizTarget"', false)
+            ->assertSee('id="startQuizBtn"', false)
+            ->assertSee('id="nextQuizBtn"', false)
             ->assertSee('id="guideBasic"', false)
             ->assertSee('id="guideBisindo"', false)
             ->assertSee('Alfabet BISINDO (Poster GERKATIN Solo)');

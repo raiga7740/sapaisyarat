@@ -8,6 +8,11 @@
     <link rel="icon" href="data:," />
     <meta name="mediapipe-base-url" content="{{ asset('vendor/mediapipe') }}" />
     <meta name="mediapipe-model-url" content="{{ asset('models/hand_landmarker.task') }}?v=1" />
+    @auth
+        <meta name="user-preferences" content="{{ json_encode(auth()->user()->labPreferences()) }}" />
+        <meta name="csrf-token" content="{{ csrf_token() }}" />
+        <meta name="practice-events-endpoint" content="{{ route('practice-events.store') }}" />
+    @endauth
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
@@ -131,6 +136,23 @@
                         </button>
                     </div>
                 </div>
+
+                <section id="quizPanel" class="mt-4 rounded-xl border border-border bg-canvas/60 p-4" aria-labelledby="quizHeading">
+                    <div class="flex items-start justify-between gap-3">
+                        <div>
+                            <p class="section-label">Mode Latihan</p>
+                            <h3 id="quizHeading" class="mt-1 text-sm font-semibold text-ink">Tantangan Isyarat</h3>
+                        </div>
+                        <span id="quizScore" class="font-label text-xs text-muted">0 / 0 benar</span>
+                    </div>
+                    <p class="mt-3 text-xs text-muted">Tunjukkan isyarat sesuai target berikut:</p>
+                    <p id="quizTarget" class="mt-1 font-headline text-xl font-bold text-accent">Siap memulai</p>
+                    <p id="quizFeedback" class="mt-2 min-h-5 text-xs text-muted" role="status" aria-live="polite"></p>
+                    <div class="mt-3 flex flex-wrap gap-2">
+                        <button id="startQuizBtn" type="button" class="btn btn-secondary">Mulai Latihan</button>
+                        <button id="nextQuizBtn" type="button" class="btn btn-ghost" disabled>Target Berikutnya</button>
+                    </div>
+                </section>
 
                 <div class="fingers-section">
                     <div class="fingers-header">

@@ -47,9 +47,41 @@
                     class="hidden rounded-lg px-3 py-1.5 text-sm font-medium text-muted transition-colors hover:bg-paper hover:text-ink sm:inline-flex">
                     Rekam Landmark
                 </a>
+                <a href="{{ route('profile') }}"
+                    class="hidden rounded-lg px-3 py-1.5 text-sm font-medium text-muted transition-colors hover:bg-paper hover:text-ink sm:inline-flex">
+                    Pengaturan
+                </a>
                 <span class="hidden border-l border-border pl-4 text-sm font-medium text-ink md:inline">
                     {{ $user->name }}
                 </span>
+
+                <details class="relative sm:hidden">
+                    <summary
+                        aria-label="Buka menu navigasi"
+                        class="inline-flex h-9 w-9 cursor-pointer list-none items-center justify-center rounded-lg border border-border bg-surface text-ink transition-colors hover:border-accent hover:text-accent focus:outline-none focus-visible:ring-2 focus-visible:ring-accent [&::-webkit-details-marker]:hidden">
+                        <svg aria-hidden="true" class="h-5 w-5" fill="none" viewBox="0 0 24 24"
+                            xmlns="http://www.w3.org/2000/svg">
+                            <path d="M4 7h16M4 12h16M4 17h16" stroke="currentColor" stroke-linecap="round"
+                                stroke-width="1.75" />
+                        </svg>
+                    </summary>
+                    <div id="menuMobile"
+                        class="absolute right-0 z-50 mt-2 w-48 rounded-xl border border-border bg-surface p-2 shadow-lg">
+                        <a href="{{ route('lab') }}"
+                            class="block rounded-lg px-3 py-2 text-sm font-medium text-ink transition-colors hover:bg-paper">
+                            Kamera
+                        </a>
+                        <a href="{{ route('lab.rekaman') }}"
+                            class="block rounded-lg px-3 py-2 text-sm font-medium text-ink transition-colors hover:bg-paper">
+                            Rekam Landmark
+                        </a>
+                        <a href="{{ route('profile') }}"
+                            class="block rounded-lg px-3 py-2 text-sm font-medium text-ink transition-colors hover:bg-paper">
+                            Pengaturan
+                        </a>
+                    </div>
+                </details>
+
                 <form method="POST" action="{{ route('logout') }}">
                     @csrf
                     <button type="submit"
@@ -62,6 +94,13 @@
     </header>
 
     <main class="mx-auto max-w-6xl space-y-8 px-4 py-8 sm:px-6 lg:px-8">
+        @if (session('status'))
+            <div class="rounded-xl border border-accent/30 bg-accent-soft px-4 py-3 text-sm font-medium text-accent"
+                role="status">
+                {{ session('status') }}
+            </div>
+        @endif
+
         {{-- Header & Aksi Cepat --}}
         <section class="flex flex-col justify-between gap-6 rounded-2xl border border-border bg-surface p-6 sm:flex-row sm:items-center sm:p-8">
             <div class="space-y-1.5">
@@ -120,6 +159,133 @@
                         Seluruh pengenalan tangan MediaPipe berjalan lokal di browser tanpa mengirim video ke server.
                     </p>
                 </div>
+            </div>
+        </section>
+
+        {{-- Statistik Latihan --}}
+        <section aria-labelledby="statistik-heading" class="space-y-4">
+            <div class="flex flex-wrap items-end justify-between gap-2">
+                <div>
+                    <h2 id="statistik-heading" class="font-headline text-lg font-bold text-ink">Statistik Latihan</h2>
+                    <p class="text-xs text-muted">Ringkasan hasil klasifikasi dari sesi kamera Anda.</p>
+                </div>
+                <span class="font-label text-xs text-muted">{{ $statistik['rataKeyakinan'] > 0 ? number_format($statistik['rataKeyakinan'] * 100, 0).'%' : '—' }} rata-rata keyakinan</span>
+            </div>
+            <div class="grid grid-cols-2 gap-4 lg:grid-cols-4">
+                <div class="rounded-2xl border border-border bg-surface p-5">
+                    <p class="font-label text-xs uppercase tracking-wider text-muted">Total Deteksi</p>
+                    <p class="mt-2 font-headline text-3xl font-bold text-ink">{{ $statistik['total'] }}</p>
+                    <p class="mt-1 text-xs text-muted">Semua sesi tersimpan</p>
+                </div>
+                <div class="rounded-2xl border border-border bg-surface p-5">
+                    <p class="font-label text-xs uppercase tracking-wider text-muted">Hari Ini</p>
+                    <p class="mt-2 font-headline text-3xl font-bold text-ink">{{ $statistik['hariIni'] }}</p>
+                    <p class="mt-1 text-xs text-muted">Deteksi hari ini</p>
+                </div>
+                <div class="rounded-2xl border border-border bg-surface p-5">
+                    <p class="font-label text-xs uppercase tracking-wider text-muted">Minggu Ini</p>
+                    <p class="mt-2 font-headline text-3xl font-bold text-ink">{{ $statistik['mingguIni'] }}</p>
+                    <p class="mt-1 text-xs text-muted">Senin sampai Minggu</p>
+                </div>
+                <div class="rounded-2xl border border-border bg-surface p-5">
+                    <p class="font-label text-xs uppercase tracking-wider text-muted">Mode Dasar</p>
+                    <p class="mt-2 font-headline text-3xl font-bold text-ink">{{ $statistik['perMode']['dasar'] }}</p>
+                    <p class="mt-1 text-xs text-muted">Total deteksi mode dasar</p>
+                </div>
+                <div class="rounded-2xl border border-border bg-surface p-5">
+                    <p class="font-label text-xs uppercase tracking-wider text-muted">Mode BISINDO</p>
+                    <p class="mt-2 font-headline text-3xl font-bold text-ink">{{ $statistik['perMode']['bisindo'] }}</p>
+                    <p class="mt-1 text-xs text-muted">Total deteksi mode BISINDO</p>
+                </div>
+            </div>
+            @if (count($statistik['terpopuler']) > 0)
+                <div class="rounded-2xl border border-border bg-surface p-5">
+                    <p class="font-label text-xs uppercase tracking-wider text-muted">Deteksi Terpopuler</p>
+                    <div class="mt-3 flex flex-wrap gap-2">
+                        @foreach ($statistik['terpopuler'] as $item)
+                            <span class="rounded-lg border border-border bg-canvas px-3 py-1.5 text-xs font-medium text-ink">
+                                {{ $item['symbol'] }} <span class="text-muted">× {{ $item['jumlah'] }}</span>
+                            </span>
+                        @endforeach
+                    </div>
+                </div>
+            @endif
+        </section>
+
+        {{-- Riwayat Rekaman Landmark --}}
+        <section aria-labelledby="rekaman-heading" class="space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                    <h2 id="rekaman-heading" class="font-headline text-lg font-bold text-ink">Riwayat Rekaman Landmark</h2>
+                    <p class="text-xs text-muted">Sampel pose tangan yang Anda simpan dari alat rekam.</p>
+                    @if ($totalSemuaRekaman > count($recordings))
+                        <p class="mt-1 text-xs text-muted">
+                            Menampilkan {{ count($recordings) }} dari {{ $totalSemuaRekaman }} rekaman terbaru.
+                        </p>
+                    @endif
+                </div>
+                <a href="{{ route('lab.rekaman') }}"
+                    class="inline-flex items-center gap-1.5 text-xs font-semibold text-accent hover:underline">
+                    <span>Rekam baru</span>
+                    <span aria-hidden="true">&rarr;</span>
+                </a>
+            </div>
+
+            <div class="rounded-2xl border border-border bg-surface">
+                @if ($recordings->isEmpty())
+                    <div class="px-6 py-8 text-center">
+                        <p class="text-sm font-medium text-ink">Belum ada rekaman tersimpan.</p>
+                        <p class="mt-1 text-xs text-muted">
+                            Buka alat <strong>Rekam Landmark</strong>, rekam pose, lalu tekan <strong>Simpan ke Akun</strong>
+                            agar berkas muncul di sini.
+                        </p>
+                    </div>
+                @else
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left text-sm">
+                            <thead class="border-b border-border font-label text-xs uppercase tracking-wider text-muted">
+                                <tr>
+                                    <th class="px-5 py-3">Label</th>
+                                    <th class="px-5 py-3">Frame</th>
+                                    <th class="px-5 py-3">2 Tangan</th>
+                                    <th class="px-5 py-3">Sumber</th>
+                                    <th class="px-5 py-3">Dibuat</th>
+                                    <th class="px-5 py-3 text-right">Aksi</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-border">
+                                @foreach ($recordings as $recording)
+                                    <tr>
+                                        <td class="px-5 py-3 font-medium text-ink">{{ $recording->label }}</td>
+                                        <td class="px-5 py-3 text-muted">{{ $recording->frame_count }}</td>
+                                        <td class="px-5 py-3 text-muted">{{ $recording->two_hand_frames }}</td>
+                                        <td class="px-5 py-3 text-muted">{{ $recording->source }}</td>
+                                        <td class="px-5 py-3 text-muted">
+                                            {{ $recording->created_at?->translatedFormat('d M Y H:i') }}
+                                        </td>
+                                        <td class="px-5 py-3">
+                                            <div class="flex items-center justify-end gap-2">
+                                                <a href="{{ route('recordings.download', $recording) }}"
+                                                    class="inline-flex items-center rounded-lg border border-border bg-canvas px-3 py-1.5 text-xs font-medium text-ink transition-colors hover:border-accent hover:text-accent">
+                                                    Unduh
+                                                </a>
+                                                <form method="POST" action="{{ route('recordings.destroy', $recording) }}"
+                                                    onsubmit="return confirm('Hapus rekaman ini?');">
+                                                    @csrf
+                                                    @method('DELETE')
+                                                    <button type="submit"
+                                                        class="inline-flex items-center rounded-lg border border-border bg-surface px-3 py-1.5 text-xs font-medium text-red-600 transition-colors hover:border-red-400">
+                                                        Hapus
+                                                    </button>
+                                                </form>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                @endforeach
+                            </tbody>
+                        </table>
+                    </div>
+                @endif
             </div>
         </section>
 
@@ -193,6 +359,11 @@
                     <p class="font-label text-xs uppercase tracking-wider text-muted">Info Akun</p>
                     <p class="mt-2 text-sm font-semibold text-ink">{{ $user->name }}</p>
                     <p class="text-xs text-muted">{{ $user->email }}</p>
+                    <a href="{{ route('profile') }}"
+                        class="mt-3 inline-flex items-center gap-1.5 text-xs font-semibold text-accent hover:underline">
+                        <span>Ubah profil &amp; preferensi</span>
+                        <span aria-hidden="true">&rarr;</span>
+                    </a>
                 </div>
             </aside>
         </section>

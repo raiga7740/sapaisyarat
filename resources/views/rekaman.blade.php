@@ -9,6 +9,10 @@
     <link rel="icon" href="data:," />
     <meta name="mediapipe-base-url" content="{{ asset('vendor/mediapipe') }}" />
     <meta name="mediapipe-model-url" content="{{ asset('models/hand_landmarker.task') }}?v=1" />
+    @auth
+        <meta name="csrf-token" content="{{ csrf_token() }}" />
+        <meta name="recordings-endpoint" content="{{ route('recordings.store') }}" />
+    @endauth
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
@@ -108,6 +112,9 @@
                 <div class="controls controls-stack">
                     <button id="mulaiRekamBtn" class="btn btn-primary" type="button">Mulai Rekam</button>
                     <button id="simpanRekamanBtn" class="btn btn-secondary" type="button" disabled>Simpan JSON</button>
+                    @auth
+                        <button id="simpanAkunBtn" class="btn btn-secondary" type="button" disabled>Simpan ke Akun</button>
+                    @endauth
                     <button id="ulangRekamBtn" class="btn btn-ghost" type="button">Buang Rekaman</button>
                 </div>
 

@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\PracticeEvent;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\Request;
 
@@ -52,6 +53,19 @@ class DashboardController extends Controller
             'totalLetters' => $totalLetters,
             'totalAlphabet' => 26,
             'basicGestures' => $basicGestures,
+            'recordings' => $request->user()->recordings()->latest()->limit(10)->get(),
+            'totalSemuaRekaman' => $request->user()->recordings()->count(),
+            'statistik' => $this->statistikLatihan($request),
         ]);
+    }
+
+    /**
+     * Aggregate the authenticated user's practice events for the dashboard.
+     *
+     * @return array<string, mixed>
+     */
+    private function statistikLatihan(Request $request): array
+    {
+        return PracticeEvent::statistikUntukUser($request->user()->id);
     }
 }

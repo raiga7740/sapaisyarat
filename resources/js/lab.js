@@ -12,11 +12,46 @@ import { buatKendaliKamera, streamSudahMati } from "./kamera.js";
 import { ambilElemenLab, buatUiLab } from "./ui.js";
 import { bersihkanCanvas, gambarTangan, rasioTampilan, sinkronkanUkuranCanvas } from "./renderer.js";
 import { buatPenjadwalFrame, muatHandLandmarker } from "./mediapipe.js";
+import { bacaPreferensiDariMeta } from "./preferensi.js";
+import { buatPencatatLatihan } from "./statistik.js";
+import { buatKuis } from "./kuis.js";
 
 const elemen = ambilElemenLab();
 const { video, canvas, btnKamera, cekNomor, btnSuara, modeBasicBtn, modeBisindoBtn } = elemen;
+const quizTarget = globalThis.document?.getElementById?.("quizTarget");
+const quizScore = globalThis.document?.getElementById?.("quizScore");
+const quizFeedback = globalThis.document?.getElementById?.("quizFeedback");
+const startQuizBtn = globalThis.document?.getElementById?.("startQuizBtn");
+const nextQuizBtn = globalThis.document?.getElementById?.("nextQuizBtn");
 const ctx = canvas?.getContext("2d") ?? null;
 const ui = buatUiLab(elemen);
+
+const metaPreferensi = globalThis.document?.querySelector?.('meta[name="user-preferences"]');
+const preferensi = bacaPreferensiDariMeta(metaPreferensi?.getAttribute("content") ?? "");
+const metaStatistikCsrf = globalThis.document?.querySelector?.('meta[name="csrf-token"]');
+const metaStatistikEndpoint = globalThis.document?.querySelector?.('meta[name="practice-events-endpoint"]');
+
+const pencatatLatihan =
+    metaStatistikCsrf && metaStatistikEndpoint
+        ? buatPencatatLatihan({
+              batasBatch: 10,
+              kirim: async (events, { keepalive = false } = {}) => {
+                  const response = await fetch(metaStatistikEndpoint.getAttribute("content"), {
+                      method: "POST",
+                      keepalive,
+                      headers: {
+                          "Content-Type": "application/json",
+                          Accept: "application/json",
+                          "X-CSRF-TOKEN": metaStatistikCsrf.getAttribute("content")
+                      },
+                      body: JSON.stringify({ events })
+                  });
+                  if (!response.ok) {
+                      throw new Error(`Gagal menyimpan statistik: HTTP ${response.status}`);
+                  }
+              }
+          })
+        : null;
 
 let HandLandmarker = null;
 
@@ -27,7 +62,8 @@ let drawingUtils = null;
 let lastTime = -1;
 let lastDetectTimestamp = -1;
 let isLoadingAI = false;
-let modeDeteksi = "dasar";
+let modeDeteksi = preferensi.mode;
+const kuis = buatKuis({ mode: modeDeteksi });
 const pelacakStabil = buatPelacakStabil();
 const pelacakBisindo = buatPelacakBisindo();
 
@@ -222,6 +258,58 @@ function deteksiFrame() {
     }
 }
 
+function perbaruiTampilanKuis() {
+    if (!quizTarget || !quizScore) {
+        return;
+    }
+    quizTarget.textContent = kuis.target();
+    const statistik = kuis.statistik();
+    quizScore.textContent = `${statistik.benar} / ${statistik.percobaan} benar`;
+}
+
+function prosesHasilKuis(nama) {
+    if (!quizFeedback || !kuis.statistik) {
+        return;
+    }
+    const hasil = kuis.tebak(nama);
+    if (!hasil.diproses) {
+        return;
+    }
+    quizFeedback.textContent = hasil.benar ? `Benar! ${nama}` : `Belum tepat: ${nama}`;
+    quizFeedback.className = `mt-2 min-h-5 text-xs ${hasil.benar ? "text-accent" : "text-red-600"}`;
+    if (nextQuizBtn) {
+        nextQuizBtn.disabled = !hasil.benar;
+    }
+    perbaruiTampilanKuis();
+}
+
+function mulaiKuis() {
+    kuis.mulai();
+    kuis.pilihMode(modeDeteksi);
+    if (quizFeedback) {
+        quizFeedback.textContent = "Tunjukkan target dengan tangan Anda.";
+        quizFeedback.className = "mt-2 min-h-5 text-xs text-muted";
+    }
+    if (startQuizBtn) {
+        startQuizBtn.textContent = "Mulai Ulang";
+    }
+    if (nextQuizBtn) {
+        nextQuizBtn.disabled = true;
+    }
+    perbaruiTampilanKuis();
+}
+
+startQuizBtn?.addEventListener("click", mulaiKuis);
+nextQuizBtn?.addEventListener("click", () => {
+    kuis.targetBerikutnya();
+    nextQuizBtn.disabled = true;
+    if (quizFeedback) {
+        quizFeedback.textContent = "Target baru siap.";
+        quizFeedback.className = "mt-2 min-h-5 text-xs text-muted";
+    }
+    perbaruiTampilanKuis();
+});
+
 function prosesTanganTerlihat(hasil) {
     const aspectRatio = rasioTampilan(canvas, video);
     const analisisTangan = analisisTanganDariHasil(hasil, aspectRatio);
@@ -260,6 +348,12 @@ function prosesTanganTerlihat(hasil) {
                 hasilBisindo.isyarat.jari,
                 hasilBisindo.isyarat.keyakinan
             );
+            prosesHasilKuis(hasilBisindo.isyarat.nama);
+            pencatatLatihan?.catatDanMungkinKirim({
+                mode: "bisindo",
+                symbol: hasilBisindo.isyarat.nama,
+                confidence: hasilBisindo.isyarat.keyakinan
+            });
             perbaruiStatusTombolSuara(true);
         }
         return;
@@ -286,6 +380,12 @@ function prosesTanganTerlihat(hasil) {
             hasilStabil.isyarat.jari,
             hasilStabil.isyarat.keyakinan
         );
+        prosesHasilKuis(hasilStabil.isyarat.nama);
+        pencatatLatihan?.catatDanMungkinKirim({
+            mode: "dasar",
+            symbol: hasilStabil.isyarat.nama,
+            confidence: hasilStabil.isyarat.keyakinan
+        });
         perbaruiStatusTombolSuara(true);
     }
 }
@@ -304,6 +404,7 @@ window.addEventListener("pagehide", () => {
     if (kendaliKamera.punyaStream()) {
         matikanKamera();
     }
+    pencatatLatihan?.kirimSekarang({ keepalive: true });
     if (speechDidukung) {
         window.speechSynthesis.cancel();
     }
@@ -343,6 +444,7 @@ if (btnSuara) {
             }
             const ucapan = new SpeechSynthesisUtterance(teks);
             ucapan.lang = suaraIndonesia?.lang || "id-ID";
+            ucapan.rate = preferensi.kecepatanSuara;
             if (suaraIndonesia) {
                 ucapan.voice = suaraIndonesia;
             }
@@ -362,6 +464,8 @@ function aturModeDeteksi(modeBaru) {
         return;
     }
     modeDeteksi = modeBaru;
+    kuis.pilihMode(modeBaru);
+    perbaruiTampilanKuis();
     ui.aturMode(modeBaru, kendaliKamera.punyaStream());
     pelacakStabil.reset();
     pelacakBisindo.reset();
@@ -369,5 +473,11 @@ function aturModeDeteksi(modeBaru) {
 
 modeBasicBtn?.addEventListener("click", () => aturModeDeteksi("dasar"));
 modeBisindoBtn?.addEventListener("click", () => aturModeDeteksi("bisindo"));
+
+if (cekNomor) {
+    cekNomor.checked = preferensi.tampilkanNomor;
+}
+
+aturModeDeteksi(modeDeteksi);
 
 siapkanAI();

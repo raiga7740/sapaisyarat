@@ -21,10 +21,13 @@ const ui = buatUiLab(elemen);
 const inputLabel = document.getElementById("labelRekaman");
 const btnRekam = document.getElementById("mulaiRekamBtn");
 const btnSimpan = document.getElementById("simpanRekamanBtn");
+const btnSimpanAkun = document.getElementById("simpanAkunBtn");
 const btnUlang = document.getElementById("ulangRekamBtn");
 const infoFrame = document.getElementById("infoFrame");
 const infoAkurasi = document.getElementById("infoAkurasi");
 const infoValidasi = document.getElementById("infoValidasi");
+const metaCsrf = document.querySelector?.('meta[name="csrf-token"]');
+const metaEndpoint = document.querySelector?.('meta[name="recordings-endpoint"]');
 
 let HandLandmarker = null;
 
@@ -58,6 +61,12 @@ function aturInfoRekam() {
     }
     if (!perekam) {
         infoFrame.textContent = "Belum merekam";
+        if (btnSimpan) {
+            btnSimpan.disabled = true;
+        }
+        if (btnSimpanAkun) {
+            btnSimpanAkun.disabled = true;
+        }
         return;
     }
     const bagian = `${perekam.jumlahFrame()} / ${perekam.batasFrame()} frame`;
@@ -65,6 +74,9 @@ function aturInfoRekam() {
     infoFrame.textContent = `${bagian} · ${status}`;
     if (btnSimpan) {
         btnSimpan.disabled = !perekam.cukup();
+    }
+    if (btnSimpanAkun) {
+        btnSimpanAkun.disabled = !perekam.cukup();
     }
 }
 
@@ -292,6 +304,66 @@ btnSimpan?.addEventListener("click", () => {
     tautan.click();
     URL.revokeObjectURL(url);
     ui.aturStatus(`Berkas ${nama} diunduh. Simpan ke tests/fixtures/rekaman/.`, "ready");
+});
+
+btnSimpanAkun?.addEventListener("click", async () => {
+    if (!perekam || !perekam.cukup()) {
+        return;
+    }
+    const data = perekam.selesai();
+    const { valid, kesalahan } = validasiRekaman(data);
+    if (!valid) {
+        ui.aturStatus(`Rekaman belum valid: ${kesalahan[0]}`, "error");
+        return;
+    }
+    const csrf = metaCsrf?.getAttribute("content");
+    const endpoint = metaEndpoint?.getAttribute("content");
+    if (!csrf || !endpoint) {
+        ui.aturStatus("Simpan ke akun butuh login. Silakan masuk terlebih dahulu.", "error");
+        return;
+    }
+
+    btnSimpanAkun.disabled = true;
+    ui.aturStatus("Menyimpan rekaman ke akun...", "active");
+    try {
+        const respons = await fetch(endpoint, {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json",
+                Accept: "application/json",
+                "X-CSRF-TOKEN": csrf
+            },
+            body: JSON.stringify({
+                label: data.label,
+                source: data.sumber,
+                data
+            })
+        });
+        if (!respons.ok) {
+            let pesan = `Gagal menyimpan (HTTP ${respons.status}).`;
+            try {
+                const galat = await respons.json();
+                const pertama = galat.errors ? Object.values(galat.errors)[0]?.[0] : galat.message;
+                if (pertama) {
+                    pesan = `Gagal menyimpan: ${pertama}`;
+                }
+            } catch {
+                // Respons bukan JSON, pakai pesan bawaan.
+            }
+            ui.aturStatus(pesan, "error");
+            btnSimpanAkun.disabled = false;
+            return;
+        }
+        const hasil = await respons.json();
+        ui.aturStatus(`Rekaman "${hasil.label}" tersimpan di akun (id ${hasil.id}).`, "ready");
+        if (infoValidasi) {
+            infoValidasi.textContent = "Tersimpan di akun. Lihat di Dashboard.";
+        }
+    } catch (err) {
+        console.error("Gagal menyimpan rekaman ke akun:", err);
+        ui.aturStatus("Gagal menghubungi server. Periksa koneksi lalu coba lagi.", "error");
+        btnSimpanAkun.disabled = false;
+    }
 });
 
 window.addEventListener("pagehide", () => {

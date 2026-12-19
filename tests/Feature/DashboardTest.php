@@ -27,7 +27,14 @@ class DashboardTest extends TestCase
             ->actingAs($user)
             ->get(route('dashboard'));
 
-        $response->assertOk()
+        $this->assertTrue($response->isOk());
+
+        $statistik = $response->viewData('statistik');
+        $this->assertSame(0, $statistik['total']);
+        $this->assertSame(0, $statistik['hariIni']);
+        $this->assertSame(['dasar' => 0, 'bisindo' => 0], $statistik['perMode']);
+
+        $response->assertSee('Statistik Latihan')
             ->assertViewIs('dashboard')
             ->assertViewHas('totalLetters', 25)
             ->assertViewHas('totalAlphabet', 26)
@@ -39,6 +46,31 @@ class DashboardTest extends TestCase
             ->assertSee(route('lab.rekaman'), false)
             ->assertSee(route('logout'), false)
             ->assertSee('Kamus Referensi BISINDO');
+    }
+
+    public function test_dashboard_mode_card_matches_stat_card_layout(): void
+    {
+        $user = User::factory()->create();
+
+        $response = $this->withoutVite()->actingAs($user)->get(route('dashboard'));
+
+        $this->assertSame(
+            7,
+            substr_count($response->getContent(), 'font-headline text-3xl font-bold text-ink'),
+            'kartu Mode harus ikut anatomi kartu lain: angka besar text-3xl di bawah label kecil'
+        );
+    }
+
+    public function test_dashboard_provides_mobile_navigation(): void
+    {
+        $user = User::factory()->create();
+
+        $response = $this->withoutVite()->actingAs($user)->get(route('dashboard'));
+
+        $response->assertOk()
+            ->assertSee('id="menuMobile"', false)
+            ->assertSeeInOrder(['menuMobile', route('lab'), false], false)
+            ->assertSee('aria-label="Buka menu navigasi"', false);
     }
 
     public function test_dashboard_totals_are_derived_from_letter_groups(): void

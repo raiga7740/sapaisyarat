@@ -55,7 +55,7 @@
                     {{ $user->name }}
                 </span>
 
-                <details class="relative sm:hidden">
+                <details id="mobileNavDetails" class="relative sm:hidden">
                     <summary
                         aria-label="Buka menu navigasi"
                         class="inline-flex h-9 w-9 cursor-pointer list-none items-center justify-center rounded-lg border border-border bg-surface text-ink transition-colors hover:border-accent hover:text-accent focus:outline-none focus-visible:ring-2 focus-visible:ring-accent [&::-webkit-details-marker]:hidden">
@@ -169,13 +169,13 @@
                     <h2 id="statistik-heading" class="font-headline text-lg font-bold text-ink">Statistik Latihan</h2>
                     <p class="text-xs text-muted">Ringkasan hasil klasifikasi dari sesi kamera Anda.</p>
                 </div>
-                <span class="font-label text-xs text-muted">{{ $statistik['rataKeyakinan'] > 0 ? number_format($statistik['rataKeyakinan'] * 100, 0).'%' : '—' }} rata-rata keyakinan</span>
+                <span class="font-label text-xs text-muted">{{ $statistik['adaKeyakinan'] ? number_format($statistik['rataKeyakinan'] * 100, 0).'%' : '—' }} rata-rata keyakinan diterima</span>
             </div>
-            <div class="grid grid-cols-2 gap-4 lg:grid-cols-4">
+            <div class="grid grid-cols-2 gap-4 lg:grid-cols-5">
                 <div class="rounded-2xl border border-border bg-surface p-5">
                     <p class="font-label text-xs uppercase tracking-wider text-muted">Total Deteksi</p>
                     <p class="mt-2 font-headline text-3xl font-bold text-ink">{{ $statistik['total'] }}</p>
-                    <p class="mt-1 text-xs text-muted">Semua sesi tersimpan</p>
+                    <p class="mt-1 text-xs text-muted">Semua event tersimpan</p>
                 </div>
                 <div class="rounded-2xl border border-border bg-surface p-5">
                     <p class="font-label text-xs uppercase tracking-wider text-muted">Hari Ini</p>
@@ -188,14 +188,66 @@
                     <p class="mt-1 text-xs text-muted">Senin sampai Minggu</p>
                 </div>
                 <div class="rounded-2xl border border-border bg-surface p-5">
-                    <p class="font-label text-xs uppercase tracking-wider text-muted">Mode Dasar</p>
-                    <p class="mt-2 font-headline text-3xl font-bold text-ink">{{ $statistik['perMode']['dasar'] }}</p>
-                    <p class="mt-1 text-xs text-muted">Total deteksi mode dasar</p>
+                    <p class="font-label text-xs uppercase tracking-wider text-muted">Deteksi Diterima</p>
+                    <p class="mt-2 font-headline text-3xl font-bold text-ink">{{ $statistik['diterimaHariIni'] }}</p>
+                    <p class="mt-1 text-xs text-muted">Hari ini, hanya accepted</p>
                 </div>
                 <div class="rounded-2xl border border-border bg-surface p-5">
+                    <p class="font-label text-xs uppercase tracking-wider text-muted">Mode Dasar</p>
+                    <p class="mt-2 font-headline text-3xl font-bold text-ink">{{ $statistik['perMode']['dasar'] }}</p>
+                    <p class="mt-1 text-xs text-muted">Event diterima mode dasar</p>
+                </div>
+                <div class="col-span-2 rounded-2xl border border-border bg-surface p-5 lg:col-span-1">
                     <p class="font-label text-xs uppercase tracking-wider text-muted">Mode BISINDO</p>
                     <p class="mt-2 font-headline text-3xl font-bold text-ink">{{ $statistik['perMode']['bisindo'] }}</p>
-                    <p class="mt-1 text-xs text-muted">Total deteksi mode BISINDO</p>
+                    <p class="mt-1 text-xs text-muted">Event diterima mode BISINDO</p>
+                </div>
+            </div>
+
+            @php
+                $targetHarian = $statistik['targetHarian'];
+                $persenTargetHarian = $targetHarian > 0
+                    ? min(100, (int) round(($statistik['diterimaHariIni'] / $targetHarian) * 100))
+                    : 0;
+                $targetTercapai = $statistik['diterimaHariIni'] >= $targetHarian;
+            @endphp
+            <div class="grid grid-cols-1 gap-4 md:grid-cols-2">
+                <div class="flex items-center justify-between gap-4 rounded-2xl border border-border bg-surface p-5">
+                    <div>
+                        <p class="font-label text-xs uppercase tracking-wider text-muted">Streak Latihan</p>
+                        <p class="mt-1 font-headline text-xl font-bold text-ink">
+                            {{ $statistik['streakHari'] > 0 ? $statistik['streakHari'].' hari beruntun' : 'Mulai streak hari ini' }}
+                        </p>
+                        <p class="mt-1 text-xs text-muted">
+                            {{ $statistik['streakHari'] > 0 ? 'Pertahankan konsistensi latihan harian Anda.' : 'Lakukan minimal 1 deteksi di kamera untuk memulai.' }}
+                        </p>
+                    </div>
+                    <span
+                        class="inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border {{ $statistik['streakHari'] > 0 ? 'border-accent/30 bg-accent-soft text-accent' : 'border-border bg-canvas text-muted' }} font-headline text-lg font-bold"
+                        aria-label="{{ $statistik['streakHari'] }} hari beruntun">
+                        {{ $statistik['streakHari'] }}
+                    </span>
+                </div>
+
+                <div class="rounded-2xl border border-border bg-surface p-5">
+                    <div class="flex items-center justify-between gap-2">
+                        <p class="font-label text-xs uppercase tracking-wider text-muted">Target Harian</p>
+                        <span class="font-label text-xs font-medium {{ $targetTercapai ? 'text-accent' : 'text-muted' }}">
+                            {{ $statistik['diterimaHariIni'] }} / {{ $targetHarian }} deteksi diterima
+                        </span>
+                    </div>
+                    <div class="mt-3 h-2.5 w-full overflow-hidden rounded-full bg-paper"
+                        role="progressbar"
+                        aria-label="Progres target harian"
+                        aria-valuenow="{{ $persenTargetHarian }}"
+                        aria-valuemin="0"
+                        aria-valuemax="100">
+                        <div class="h-full rounded-full bg-accent transition-all duration-300"
+                            style="width: {{ $persenTargetHarian }}%"></div>
+                    </div>
+                    <p class="mt-2 text-xs {{ $targetTercapai ? 'font-medium text-accent' : 'text-muted' }}">
+                        {{ $targetTercapai ? 'Target hari ini tercapai!' : ($targetHarian - $statistik['diterimaHariIni']).' deteksi diterima lagi untuk mencapai target hari ini.' }}
+                    </p>
                 </div>
             </div>
             @if (count($statistik['terpopuler']) > 0)
@@ -203,8 +255,10 @@
                     <p class="font-label text-xs uppercase tracking-wider text-muted">Deteksi Terpopuler</p>
                     <div class="mt-3 flex flex-wrap gap-2">
                         @foreach ($statistik['terpopuler'] as $item)
-                            <span class="rounded-lg border border-border bg-canvas px-3 py-1.5 text-xs font-medium text-ink">
-                                {{ $item['symbol'] }} <span class="text-muted">× {{ $item['jumlah'] }}</span>
+                            <span class="inline-flex items-center gap-1.5 rounded-lg border border-border bg-canvas px-3 py-1.5 text-xs font-medium text-ink">
+                                <span>{{ $item['symbol'] }}</span>
+                                <span class="text-muted">({{ $item['mode'] === 'bisindo' ? 'BISINDO' : 'Dasar' }})</span>
+                                <span class="text-muted">× {{ $item['jumlah'] }}</span>
                             </span>
                         @endforeach
                     </div>
@@ -218,9 +272,13 @@
                 <div>
                     <h2 id="rekaman-heading" class="font-headline text-lg font-bold text-ink">Riwayat Rekaman Landmark</h2>
                     <p class="text-xs text-muted">Sampel pose tangan yang Anda simpan dari alat rekam.</p>
-                    @if ($totalSemuaRekaman > count($recordings))
+                    @if ($totalSemuaRekaman > $recordings->count())
                         <p class="mt-1 text-xs text-muted">
-                            Menampilkan {{ count($recordings) }} dari {{ $totalSemuaRekaman }} rekaman terbaru.
+                            @if ($recordings->currentPage() === 1)
+                                Menampilkan {{ $recordings->count() }} dari {{ $totalSemuaRekaman }} rekaman terbaru.
+                            @else
+                                Menampilkan {{ $recordings->firstItem() }}–{{ $recordings->lastItem() }} dari {{ $totalSemuaRekaman }} rekaman.
+                            @endif
                         </p>
                     @endif
                 </div>
@@ -285,6 +343,11 @@
                             </tbody>
                         </table>
                     </div>
+                    @if ($recordings->hasPages())
+                        <div class="border-t border-border px-5 py-3">
+                            {{ $recordings->links() }}
+                        </div>
+                    @endif
                 @endif
             </div>
         </section>
@@ -292,14 +355,60 @@
         {{-- Kamus Referensi Cepat & Tips --}}
         <section class="grid grid-cols-1 gap-6 lg:grid-cols-12">
             <div class="space-y-4 rounded-2xl border border-border bg-surface p-6 lg:col-span-8">
+                @php
+                    $hurufDikuasai = $statistik['hurufDikuasai'];
+                    $gesturDikuasai = $statistik['gesturDikuasai'];
+                    $jumlahHurufDikuasai = count(array_intersect(
+                        array_merge(...array_column($bisindoGroups, 'letters')),
+                        $hurufDikuasai
+                    ));
+                    $jumlahGesturDikuasai = count(array_intersect($basicGestures, $gesturDikuasai));
+                @endphp
                 <div class="flex flex-wrap items-center justify-between gap-2">
                     <div>
                         <h2 class="font-headline text-lg font-bold text-ink">Kamus Referensi BISINDO (A–Y)</h2>
-                        <p class="text-xs text-muted">Panduan kelompok huruf berdasarkan jumlah tangan dan gerakan.</p>
+                        <p class="text-xs text-muted">Klik atau arahkan kursor ke huruf untuk melihat pratinjau tangan. Huruf yang sudah dipraktikkan ditandai hijau.</p>
                     </div>
-                    <span class="rounded-full bg-accent-soft px-3 py-1 font-label text-xs font-medium text-accent">
-                        {{ $totalLetters }} Huruf Aktif
-                    </span>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <span class="rounded-full border border-accent/20 bg-accent-soft px-3 py-1 font-label text-xs font-medium text-accent">
+                            {{ $jumlahHurufDikuasai }} / {{ $totalLetters }} Dikuasai
+                        </span>
+                        <span class="rounded-full bg-paper px-3 py-1 font-label text-xs font-medium text-muted">
+                            {{ $totalLetters }} Huruf Aktif
+                        </span>
+                    </div>
+                </div>
+
+                @php
+                    $defaultPreviewLetter = 'A';
+                    $defaultPreviewGroup = collect($bisindoGroups)->first(fn ($g) => in_array($defaultPreviewLetter, $g['letters'], true))['label'] ?? 'BISINDO';
+                    $defaultPreviewMastered = in_array($defaultPreviewLetter, $hurufDikuasai, true);
+                @endphp
+                <div id="bisindoPreviewPanel"
+                    class="flex flex-col items-center gap-4 rounded-xl border border-border bg-canvas/80 p-4 sm:flex-row sm:items-center">
+                    <div class="flex h-28 w-36 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-border bg-white p-1.5 shadow-sm">
+                        <img id="bisindoPreviewImage"
+                            src="{{ asset('images/bisindo/'.strtolower($defaultPreviewLetter).'.png') }}"
+                            alt="Isyarat tangan BISINDO huruf {{ $defaultPreviewLetter }}"
+                            class="h-full w-full object-contain" />
+                    </div>
+                    <div class="min-w-0 flex-1 space-y-1.5 text-center sm:text-left">
+                        <div class="flex flex-wrap items-center justify-center gap-2 sm:justify-start">
+                            <span id="bisindoPreviewTitle" class="font-headline text-xl font-bold text-ink">
+                                Huruf {{ $defaultPreviewLetter }}
+                            </span>
+                            <span id="bisindoPreviewBadge"
+                                class="rounded-full border px-2.5 py-0.5 font-label text-[11px] font-medium {{ $defaultPreviewMastered ? 'border-accent/30 bg-accent-soft text-accent' : 'border-border bg-surface text-muted' }}">
+                                {{ $defaultPreviewMastered ? 'Sudah dipraktikkan' : 'Belum dipraktikkan' }}
+                            </span>
+                        </div>
+                        <p id="bisindoPreviewGroup" class="text-xs font-medium text-muted">
+                            {{ $defaultPreviewGroup }}
+                        </p>
+                        <p class="text-xs text-muted">
+                            Pratinjau otomatis dari poster Alfabet Isyarat Indonesia. Pilih huruf lain di bawah untuk membandingkan posisi jari.
+                        </p>
+                    </div>
                 </div>
 
                 <div class="space-y-4">
@@ -311,10 +420,21 @@
                             </div>
                             <div class="flex flex-wrap gap-1.5">
                                 @foreach ($group['letters'] as $letter)
-                                    <span
-                                        class="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-border bg-surface font-label text-xs font-medium text-ink">
+                                    @php
+                                        $dikuasai = in_array($letter, $hurufDikuasai, true);
+                                        $isSelected = $letter === $defaultPreviewLetter;
+                                    @endphp
+                                    <button
+                                        type="button"
+                                        data-bisindo-letter="{{ $letter }}"
+                                        data-bisindo-image="{{ asset('images/bisindo/'.strtolower($letter).'.png') }}"
+                                        data-bisindo-group="{{ $group['label'] }}"
+                                        data-bisindo-mastered="{{ $dikuasai ? '1' : '0' }}"
+                                        aria-pressed="{{ $isSelected ? 'true' : 'false' }}"
+                                        title="{{ $dikuasai ? 'Sudah dipraktikkan' : 'Belum dipraktikkan' }}"
+                                        class="inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-lg border font-label text-xs transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-accent {{ $dikuasai ? 'border-accent bg-accent-soft font-semibold text-accent hover:bg-accent hover:text-white' : 'border-border bg-surface font-medium text-ink hover:border-accent hover:text-accent' }} {{ $isSelected ? 'ring-2 ring-accent ring-offset-1' : '' }}">
                                         {{ $letter }}
-                                    </span>
+                                    </button>
                                 @endforeach
                             </div>
                         </div>
@@ -324,11 +444,14 @@
                 <div class="rounded-xl border border-border bg-canvas/60 p-4">
                     <div class="mb-2.5 flex items-center justify-between">
                         <h3 class="text-sm font-semibold text-ink">{{ count($basicGestures) }} Gestur Dasar</h3>
-                        <span class="font-label text-xs text-muted">Mode Dasar</span>
+                        <span class="font-label text-xs text-muted">{{ $jumlahGesturDikuasai }} / {{ count($basicGestures) }} dikuasai</span>
                     </div>
                     <div class="flex flex-wrap gap-2">
                         @foreach ($basicGestures as $gesture)
-                            <span class="rounded-lg border border-border bg-surface px-2.5 py-1 text-xs font-medium text-ink">
+                            @php $gesturSudah = in_array($gesture, $gesturDikuasai, true); @endphp
+                            <span
+                                title="{{ $gesturSudah ? 'Sudah dipraktikkan' : 'Belum dipraktikkan' }}"
+                                class="rounded-lg border px-2.5 py-1 text-xs font-medium {{ $gesturSudah ? 'border-accent bg-accent-soft text-accent' : 'border-border bg-surface text-ink' }}">
                                 {{ $gesture }}
                             </span>
                         @endforeach
@@ -371,6 +494,21 @@
 
     <script>
         (function () {
+            const mobileMenu = document.getElementById('mobileNavDetails');
+            if (mobileMenu) {
+                document.addEventListener('click', (event) => {
+                    if (mobileMenu.open && !mobileMenu.contains(event.target)) {
+                        mobileMenu.open = false;
+                    }
+                });
+
+                document.addEventListener('keydown', (event) => {
+                    if (event.key === 'Escape' && mobileMenu.open) {
+                        mobileMenu.open = false;
+                    }
+                });
+            }
+
             const dot = document.getElementById('deviceCheckDot');
             const status = document.getElementById('deviceCheckStatus');
             const detail = document.getElementById('deviceCheckDetail');
@@ -404,6 +542,59 @@
                 status.textContent = 'Kamera Tidak Tersedia';
                 detail.textContent = 'Gunakan HTTPS atau localhost di browser modern untuk mengakses webcam.';
             }
+        })();
+
+        (function () {
+            const buttons = Array.from(document.querySelectorAll('[data-bisindo-letter]'));
+            const previewImage = document.getElementById('bisindoPreviewImage');
+            const previewTitle = document.getElementById('bisindoPreviewTitle');
+            const previewGroup = document.getElementById('bisindoPreviewGroup');
+            const previewBadge = document.getElementById('bisindoPreviewBadge');
+
+            if (!buttons.length || !previewImage || !previewTitle || !previewGroup || !previewBadge) {
+                return;
+            }
+
+            let selectedButton = buttons.find((btn) => btn.getAttribute('aria-pressed') === 'true') || buttons[0];
+
+            const renderPreview = (btn) => {
+                const letter = btn.dataset.bisindoLetter || '';
+                const image = btn.dataset.bisindoImage || '';
+                const group = btn.dataset.bisindoGroup || '';
+                const mastered = btn.dataset.bisindoMastered === '1';
+
+                previewImage.src = image;
+                previewImage.alt = `Isyarat tangan BISINDO huruf ${letter}`;
+                previewTitle.textContent = `Huruf ${letter}`;
+                previewGroup.textContent = group;
+                previewBadge.textContent = mastered ? 'Sudah dipraktikkan' : 'Belum dipraktikkan';
+                previewBadge.className = mastered
+                    ? 'rounded-full border border-accent/30 bg-accent-soft px-2.5 py-0.5 font-label text-[11px] font-medium text-accent'
+                    : 'rounded-full border border-border bg-surface px-2.5 py-0.5 font-label text-[11px] font-medium text-muted';
+            };
+
+            const setSelected = (btn) => {
+                buttons.forEach((item) => {
+                    const isActive = item === btn;
+                    item.setAttribute('aria-pressed', isActive ? 'true' : 'false');
+                    item.classList.toggle('ring-2', isActive);
+                    item.classList.toggle('ring-accent', isActive);
+                    item.classList.toggle('ring-offset-1', isActive);
+                });
+                selectedButton = btn;
+                renderPreview(btn);
+            };
+
+            buttons.forEach((btn) => {
+                btn.addEventListener('click', () => setSelected(btn));
+                btn.addEventListener('mouseenter', () => renderPreview(btn));
+                btn.addEventListener('focus', () => renderPreview(btn));
+                btn.addEventListener('mouseleave', () => {
+                    if (selectedButton) {
+                        renderPreview(selectedButton);
+                    }
+                });
+            });
         })();
     </script>
 </body>

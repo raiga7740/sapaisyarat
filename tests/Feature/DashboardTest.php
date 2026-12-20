@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\PracticeEvent;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -55,7 +56,7 @@ class DashboardTest extends TestCase
         $response = $this->withoutVite()->actingAs($user)->get(route('dashboard'));
 
         $this->assertSame(
-            7,
+            8,
             substr_count($response->getContent(), 'font-headline text-3xl font-bold text-ink'),
             'kartu Mode harus ikut anatomi kartu lain: angka besar text-3xl di bawah label kecil'
         );
@@ -85,5 +86,145 @@ class DashboardTest extends TestCase
             ->assertSee('25 <span class="text-base font-medium text-muted">/ 26</span>', false)
             ->assertSee('25 Huruf Aktif')
             ->assertSee('9 Gestur Dasar');
+    }
+
+    public function test_dashboard_renders_zero_percent_confidence_and_mode_labels_in_popular_detections(): void
+    {
+        $user = User::factory()->create();
+
+        $this->withoutVite()
+            ->actingAs($user)
+            ->get(route('dashboard'))
+            ->assertOk()
+            ->assertSee('— rata-rata keyakinan');
+
+        PracticeEvent::factory()->createMany([
+            ['user_id' => $user->id, 'mode' => 'bisindo', 'symbol' => 'Halo', 'confidence' => 0.0],
+            ['user_id' => $user->id, 'mode' => 'dasar', 'symbol' => 'Halo', 'confidence' => 0.0],
+        ]);
+
+        $this->withoutVite()
+            ->actingAs($user)
+            ->get(route('dashboard'))
+            ->assertOk()
+            ->assertSee('lg:grid-cols-5', false)
+            ->assertSee('0% rata-rata keyakinan diterima')
+            ->assertSee('(BISINDO)')
+            ->assertSee('(Dasar)');
+    }
+
+    public function test_dashboard_displays_streak_daily_target_and_mastery_map(): void
+    {
+        $user = User::factory()->create();
+
+        PracticeEvent::factory()->count(10)->create([
+            'user_id' => $user->id,
+            'mode' => 'bisindo',
+            'symbol' => 'Huruf A',
+            'occurred_at' => now(),
+        ]);
+        PracticeEvent::factory()->create([
+            'user_id' => $user->id,
+            'mode' => 'bisindo',
+            'symbol' => 'C',
+            'occurred_at' => now()->subDay(),
+        ]);
+        PracticeEvent::factory()->create([
+            'user_id' => $user->id,
+            'mode' => 'dasar',
+            'symbol' => 'Halo',
+            'occurred_at' => now()->subDays(2),
+        ]);
+
+        $statistik = PracticeEvent::statistikUntukUser($user->id);
+        $this->assertSame(3, $statistik['streakHari']);
+        $this->assertSame(['A', 'C'], $statistik['hurufDikuasai']);
+        $this->assertSame(['Halo'], $statistik['gesturDikuasai']);
+
+        $this->withoutVite()
+            ->actingAs($user)
+            ->get(route('dashboard'))
+            ->assertOk()
+            ->assertSee('3 hari beruntun')
+            ->assertSee('Target hari ini tercapai!')
+            ->assertSee('2 / 25 Dikuasai')
+            ->assertSee('1 / 9 dikuasai')
+            ->assertSee('title="Sudah dipraktikkan"', false);
+    }
+
+    public function test_dashboard_mastery_excludes_rejected_events_but_detection_totals_include_them(): void
+    {
+        $user = User::factory()->create();
+        PracticeEvent::factory()->createMany([
+            [
+                'user_id' => $user->id,
+                'mode' => 'bisindo',
+                'symbol' => 'Huruf A',
+                'accepted' => true,
+            ],
+            [
+                'user_id' => $user->id,
+                'mode' => 'bisindo',
+                'symbol' => 'Huruf B',
+                'accepted' => false,
+            ],
+        ]);
+
+        $statistik = PracticeEvent::statistikUntukUser($user->id);
+
+        $this->assertSame(2, $statistik['total']);
+        $this->assertSame(2, $statistik['hariIni']);
+        $this->assertSame(1, $statistik['diterimaHariIni']);
+        $this->assertSame(1, $statistik['streakHari']);
+        $this->assertSame(['A'], $statistik['hurufDikuasai']);
+
+        $this->withoutVite()
+            ->actingAs($user)
+            ->get(route('dashboard'))
+            ->assertOk()
+            ->assertSee('Deteksi Diterima')
+            ->assertSee('1 / 25 Dikuasai');
+    }
+
+    public function test_dashboard_bisindo_preview_uses_existing_images_for_every_active_letter(): void
+    {
+        $user = User::factory()->create();
+        $response = $this->withoutVite()->actingAs($user)->get(route('dashboard'));
+
+        $response->assertOk();
+        $content = $response->getContent();
+
+        foreach (range('A', 'Y') as $letter) {
+            $image = asset('images/bisindo/'.strtolower($letter).'.png');
+            $this->assertStringContainsString('data-bisindo-letter="'.$letter.'"', $content);
+            $this->assertStringContainsString('data-bisindo-image="'.$image.'"', $content);
+            $this->assertFileExists(public_path('images/bisindo/'.strtolower($letter).'.png'));
+        }
+
+        $this->assertStringContainsString('id="bisindoPreviewImage"', $content);
+        $this->assertStringContainsString('src="'.asset('images/bisindo/a.png').'"', $content);
+    }
+
+    public function test_streak_persists_from_yesterday_and_resets_after_gap(): void
+    {
+        $yesterdayUser = User::factory()->create();
+        PracticeEvent::factory()->create([
+            'user_id' => $yesterdayUser->id,
+            'occurred_at' => now()->subDay(),
+        ]);
+        PracticeEvent::factory()->create([
+            'user_id' => $yesterdayUser->id,
+            'occurred_at' => now()->subDays(2),
+        ]);
+
+        $this->assertSame(2, PracticeEvent::statistikUntukUser($yesterdayUser->id)['streakHari']);
+
+        $gapUser = User::factory()->create();
+        PracticeEvent::factory()->create([
+            'user_id' => $gapUser->id,
+            'occurred_at' => now()->subDays(3),
+        ]);
+
+        $this->assertSame(0, PracticeEvent::statistikUntukUser($gapUser->id)['streakHari']);
     }
 }

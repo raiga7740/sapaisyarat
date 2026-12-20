@@ -47,14 +47,21 @@ class DashboardController extends Controller
             'Tunjuk',
         ];
 
+        $recordings = $request->user()
+            ->recordings()
+            ->latest()
+            ->paginate(10)
+            ->withQueryString()
+            ->fragment('rekaman-heading');
+
         return view('dashboard', [
             'user' => $request->user(),
             'bisindoGroups' => $bisindoGroups,
             'totalLetters' => $totalLetters,
             'totalAlphabet' => 26,
             'basicGestures' => $basicGestures,
-            'recordings' => $request->user()->recordings()->latest()->limit(10)->get(),
-            'totalSemuaRekaman' => $request->user()->recordings()->count(),
+            'recordings' => $recordings,
+            'totalSemuaRekaman' => $recordings->total(),
             'statistik' => $this->statistikLatihan($request),
         ]);
     }

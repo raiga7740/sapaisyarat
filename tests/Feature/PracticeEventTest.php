@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\PracticeEvent;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
 
@@ -176,6 +177,8 @@ class PracticeEventTest extends TestCase
 
     public function test_summary_is_scoped_and_aggregated_for_current_user(): void
     {
+        $this->travelTo(Carbon::parse('2026-12-23 12:00:00', config('app.timezone')));
+
         $user = User::factory()->create();
         PracticeEvent::factory()->createMany([
             ['user_id' => $user->id, 'mode' => 'bisindo', 'symbol' => 'Huruf A', 'confidence' => 0.8, 'occurred_at' => now()],
@@ -196,6 +199,107 @@ class PracticeEventTest extends TestCase
                 ['symbol' => 'Huruf A', 'mode' => 'bisindo', 'jumlah' => 2],
             ],
         ])->assertJsonMissing(['symbol' => 'Rahasia Orang Lain']);
+    }
+
+    public function test_summary_separates_raw_detection_counts_from_accepted_practice_metrics(): void
+    {
+        $this->travelTo(Carbon::parse('2026-12-23 12:00:00', config('app.timezone')));
+
+        $user = User::factory()->create();
+        PracticeEvent::factory()->createMany([
+            [
+                'user_id' => $user->id,
+                'mode' => 'bisindo',
+                'symbol' => 'Huruf A',
+                'confidence' => 0.8,
+                'accepted' => true,
+                'occurred_at' => now(),
+            ],
+            [
+                'user_id' => $user->id,
+                'mode' => 'bisindo',
+                'symbol' => 'Huruf B',
+                'confidence' => 1.0,
+                'accepted' => false,
+                'occurred_at' => now(),
+            ],
+            [
+                'user_id' => $user->id,
+                'mode' => 'dasar',
+                'symbol' => 'Halo',
+                'confidence' => 0.6,
+                'accepted' => false,
+                'occurred_at' => now()->subDay(),
+            ],
+        ]);
+
+        $response = $this->actingAs($user)->getJson(route('practice-events.summary'));
+
+        $response->assertOk()->assertJson([
+            'total' => 3,
+            'hariIni' => 2,
+            'diterimaHariIni' => 1,
+            'mingguIni' => 3,
+            'rataKeyakinan' => 0.8,
+            'adaKeyakinan' => true,
+            'streakHari' => 1,
+            'hurufDikuasai' => ['A'],
+            'gesturDikuasai' => [],
+            'perMode' => ['dasar' => 0, 'bisindo' => 1],
+            'terpopuler' => [
+                ['symbol' => 'Huruf A', 'mode' => 'bisindo', 'jumlah' => 1],
+            ],
+        ]);
+    }
+
+    public function test_summary_ignores_confidence_and_activity_when_only_events_are_rejected(): void
+    {
+        $user = User::factory()->create();
+        PracticeEvent::factory()->create([
+            'user_id' => $user->id,
+            'mode' => 'bisindo',
+            'symbol' => 'Huruf A',
+            'confidence' => 1.0,
+            'accepted' => false,
+            'occurred_at' => now(),
+        ]);
+
+        $ringkasan = PracticeEvent::statistikUntukUser($user->id);
+
+        $this->assertSame(1, $ringkasan['total']);
+        $this->assertSame(1, $ringkasan['hariIni']);
+        $this->assertSame(0, $ringkasan['diterimaHariIni']);
+        $this->assertSame(1, $ringkasan['mingguIni']);
+        $this->assertFalse($ringkasan['adaKeyakinan']);
+        $this->assertSame(0.0, $ringkasan['rataKeyakinan']);
+        $this->assertSame(0, $ringkasan['streakHari']);
+        $this->assertSame([], $ringkasan['hurufDikuasai']);
+        $this->assertSame([], $ringkasan['gesturDikuasai']);
+        $this->assertSame(['dasar' => 0, 'bisindo' => 0], $ringkasan['perMode']);
+        $this->assertSame([], $ringkasan['terpopuler']);
+    }
+
+    public function test_summary_week_boundaries_follow_monday_to_sunday_calendar(): void
+    {
+        $this->travelTo(Carbon::parse('2026-12-21 12:00:00', config('app.timezone')));
+
+        $user = User::factory()->create();
+        PracticeEvent::factory()->createMany([
+            [
+                'user_id' => $user->id,
+                'occurred_at' => Carbon::parse('2026-12-20 23:59:59', config('app.timezone')),
+            ],
+            [
+                'user_id' => $user->id,
+                'occurred_at' => Carbon::parse('2026-12-21 00:00:00', config('app.timezone')),
+            ],
+        ]);
+
+        $ringkasan = PracticeEvent::statistikUntukUser($user->id);
+
+        $this->assertSame(2, $ringkasan['total']);
+        $this->assertSame(1, $ringkasan['hariIni']);
+        $this->assertSame(1, $ringkasan['mingguIni']);
     }
 
     public function test_dashboard_shows_practice_statistics_for_current_user_only(): void

@@ -76,6 +76,20 @@ class RecordingTest extends TestCase
         $this->assertDatabaseCount('recordings', 0);
     }
 
+    public function test_store_rejects_invalid_second_hand_landmarks(): void
+    {
+        $user = User::factory()->create();
+        $payload = $this->rekamanPayload('Huruf P', 8, true);
+        $payload['data']['frames'][0]['tangan2'][0] = [0.4, 0.4];
+
+        $response = $this->actingAs($user)->postJson(route('recordings.store'), $payload);
+
+        $response->assertUnprocessable()
+            ->assertJsonValidationErrors(['data.frames.0.tangan2.0']);
+
+        $this->assertDatabaseCount('recordings', 0);
+    }
+
     public function test_user_can_list_only_their_own_recordings(): void
     {
         $user = User::factory()->create();
@@ -169,6 +183,11 @@ class RecordingTest extends TestCase
         $this->assertSame(10, $terlihat, 'riwayat rekaman harus dibatasi 10 terbaru');
 
         $response->assertSee('Menampilkan 10 dari 14 rekaman terbaru');
+
+        $pageTwo = $this->withoutVite()->actingAs($user)->get(route('dashboard', ['page' => 2]));
+        $pageTwo->assertOk()
+            ->assertSee('Menampilkan 11–14 dari 14 rekaman.');
+        $this->assertSame(4, preg_match_all('/recordings\/\d+\/download/', $pageTwo->getContent()));
     }
 
     public function test_rekaman_page_shows_save_to_account_button_only_for_authenticated_users(): void

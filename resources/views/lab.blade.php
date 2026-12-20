@@ -135,7 +135,29 @@
                             </svg>
                         </button>
                     </div>
+                    <label class="auto-speak-toggle" for="autoSpeakToggle">
+                        <input id="autoSpeakToggle" type="checkbox" />
+                        <span>Bicara otomatis saat isyarat baru terdeteksi</span>
+                    </label>
                 </div>
+
+                <section id="sentencePanel" class="sentence-card" aria-labelledby="sentenceHeading">
+                    <div class="sentence-header">
+                        <h3 id="sentenceHeading" class="section-label">Kotak Kalimat</h3>
+                        <span id="sentenceStatus" class="sentence-status">Siap merangkai</span>
+                    </div>
+                    <textarea id="sentenceText" class="sentence-input" rows="2"
+                        placeholder="Hasil isyarat yang ditambahkan akan muncul di sini..."></textarea>
+                    <div class="sentence-actions">
+                        <button id="addSentenceBtn" type="button" class="btn btn-secondary" disabled>Tambah</button>
+                        <button id="spaceSentenceBtn" type="button" class="btn btn-ghost">Spasi</button>
+                        <button id="backspaceSentenceBtn" type="button" class="btn btn-ghost">Hapus</button>
+                        <button id="clearSentenceBtn" type="button" class="btn btn-ghost">Bersihkan</button>
+                    </div>
+                    <button id="speakSentenceBtn" type="button" class="btn btn-primary sentence-speak-btn" disabled>
+                        Bacakan Kalimat
+                    </button>
+                </section>
 
                 <section id="quizPanel" class="quiz-card" aria-labelledby="quizHeading">
                     <div class="quiz-header">
@@ -143,7 +165,10 @@
                             <p class="section-label">Mode Latihan</p>
                             <h3 id="quizHeading" class="quiz-title">Tantangan Isyarat</h3>
                         </div>
-                        <span id="quizScore" class="quiz-score">0 / 0 benar</span>
+                        <div class="quiz-badges">
+                            <span id="quizCombo" class="quiz-combo hidden" aria-live="polite"></span>
+                            <span id="quizScore" class="quiz-score">0 / 0 benar</span>
+                        </div>
                     </div>
                     <p class="quiz-prompt">Tunjukkan isyarat sesuai target berikut:</p>
                     <p id="quizTarget" class="quiz-target">Siap memulai</p>
@@ -152,6 +177,10 @@
                         <button id="startQuizBtn" type="button" class="btn btn-secondary">Mulai Latihan</button>
                         <button id="nextQuizBtn" type="button" class="btn btn-ghost" disabled>Target Berikutnya</button>
                     </div>
+                    <label class="quiz-auto-next" for="quizAutoNext">
+                        <input id="quizAutoNext" type="checkbox" checked />
+                        <span>Lanjut otomatis setelah benar (1,5 detik)</span>
+                    </label>
                 </section>
 
                 <div class="fingers-section">

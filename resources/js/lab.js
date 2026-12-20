@@ -18,11 +18,27 @@ import { buatKuis } from "./kuis.js";
 
 const elemen = ambilElemenLab();
 const { video, canvas, btnKamera, cekNomor, btnSuara, modeBasicBtn, modeBisindoBtn } = elemen;
+const quizPanel = globalThis.document?.getElementById?.("quizPanel");
 const quizTarget = globalThis.document?.getElementById?.("quizTarget");
 const quizScore = globalThis.document?.getElementById?.("quizScore");
+const quizCombo = globalThis.document?.getElementById?.("quizCombo");
 const quizFeedback = globalThis.document?.getElementById?.("quizFeedback");
 const startQuizBtn = globalThis.document?.getElementById?.("startQuizBtn");
 const nextQuizBtn = globalThis.document?.getElementById?.("nextQuizBtn");
+const quizAutoNext = globalThis.document?.getElementById?.("quizAutoNext");
+const autoSpeakToggle = globalThis.document?.getElementById?.("autoSpeakToggle");
+const sentenceText = globalThis.document?.getElementById?.("sentenceText");
+const sentenceStatus = globalThis.document?.getElementById?.("sentenceStatus");
+const addSentenceBtn = globalThis.document?.getElementById?.("addSentenceBtn");
+const spaceSentenceBtn = globalThis.document?.getElementById?.("spaceSentenceBtn");
+const backspaceSentenceBtn = globalThis.document?.getElementById?.("backspaceSentenceBtn");
+const clearSentenceBtn = globalThis.document?.getElementById?.("clearSentenceBtn");
+const speakSentenceBtn = globalThis.document?.getElementById?.("speakSentenceBtn");
+const JEDA_AUTO_LANJUT_MS = 1500;
+let timerAutoLanjut = null;
+let timerFlashKuis = null;
+let simbolKuisTerakhir = null;
+let simbolBicaraTerakhir = null;
 const ctx = canvas?.getContext("2d") ?? null;
 const ui = buatUiLab(elemen);
 
@@ -99,6 +115,83 @@ function perbaruiStatusTombolSuara(bisaDibacakan) {
         suaraDicek,
         adaSuaraIndonesia: Boolean(suaraIndonesia)
     });
+    if (addSentenceBtn) {
+        addSentenceBtn.disabled = !bisaDibacakan;
+    }
+    perbaruiTombolKalimat();
+}
+
+function formatTeksUntukKalimat(nama) {
+    const bersih = String(nama ?? "").trim();
+    if (!bersih) {
+        return { teks: "", adalahHuruf: false };
+    }
+    const cocokHuruf = /^Huruf\s+([A-Z])$/i.exec(bersih);
+    if (cocokHuruf) {
+        return { teks: cocokHuruf[1].toUpperCase(), adalahHuruf: true };
+    }
+    return { teks: bersih, adalahHuruf: false };
+}
+
+function perbaruiTombolKalimat() {
+    if (!sentenceText) {
+        return;
+    }
+    const adaIsi = sentenceText.value.trim().length > 0;
+    if (speakSentenceBtn) {
+        speakSentenceBtn.disabled = !speechDidukung || !adaIsi;
+        if (!speechDidukung) {
+            speakSentenceBtn.title = "Browser ini belum mendukung pembacaan suara.";
+        }
+    }
+    if (backspaceSentenceBtn) {
+        backspaceSentenceBtn.disabled = sentenceText.value.length === 0;
+    }
+    if (clearSentenceBtn) {
+        clearSentenceBtn.disabled = sentenceText.value.length === 0;
+    }
+}
+
+function aturStatusKalimat(pesan) {
+    if (sentenceStatus) {
+        sentenceStatus.textContent = pesan;
+    }
+}
+
+function bacakanTeks(teks) {
+    const bersih = String(teks ?? "").trim();
+    if (!speechDidukung || !bersih) {
+        return false;
+    }
+    if (!suaraIndonesia) {
+        perbaruiDaftarSuara();
+    }
+    const ucapan = new SpeechSynthesisUtterance(bersih);
+    ucapan.lang = suaraIndonesia?.lang || "id-ID";
+    ucapan.rate = preferensi.kecepatanSuara;
+    if (suaraIndonesia) {
+        ucapan.voice = suaraIndonesia;
+    }
+    ucapan.onerror = (event) => {
+        if (event.error !== "canceled" && event.error !== "interrupted") {
+            console.warn("Gagal memutar suara hasil isyarat:", event.error);
+        }
+    };
+    window.speechSynthesis.cancel();
+    window.speechSynthesis.speak(ucapan);
+    return true;
+}
+
+function mungkinBicaraOtomatis(nama) {
+    if (!autoSpeakToggle?.checked || !speechDidukung || !nama) {
+        return;
+    }
+    if (nama === simbolBicaraTerakhir) {
+        return;
+    }
+    simbolBicaraTerakhir = nama;
+    const { teks, adalahHuruf } = formatTeksUntukKalimat(nama);
+    bacakanTeks(adalahHuruf ? nama : teks);
 }
 
 async function siapkanAI() {
@@ -162,6 +255,9 @@ async function nyalakanKamera() {
 }
 
 function matikanKamera(opsi = {}) {
+    batalkanTimerAutoLanjut();
+    simbolKuisTerakhir = null;
+    simbolBicaraTerakhir = null;
     video?.removeEventListener("loadeddata", mulaiLoopDeteksi);
     penjadwalFrame.henti();
     kendaliKamera.matikan();
@@ -258,6 +354,41 @@ function deteksiFrame() {
     }
 }
 
+function batalkanTimerAutoLanjut() {
+    if (timerAutoLanjut !== null) {
+        clearTimeout(timerAutoLanjut);
+        timerAutoLanjut = null;
+    }
+}
+
+function tampilkanFlashKuis() {
+    if (!quizPanel) {
+        return;
+    }
+    if (timerFlashKuis !== null) {
+        clearTimeout(timerFlashKuis);
+    }
+    quizPanel.classList.add("is-correct-flash");
+    timerFlashKuis = setTimeout(() => {
+        quizPanel.classList.remove("is-correct-flash");
+        timerFlashKuis = null;
+    }, 650);
+}
+
+function lanjutKeTargetBerikutnya() {
+    batalkanTimerAutoLanjut();
+    simbolKuisTerakhir = null;
+    kuis.targetBerikutnya();
+    if (nextQuizBtn) {
+        nextQuizBtn.disabled = true;
+    }
+    if (quizFeedback) {
+        quizFeedback.textContent = "Target baru siap.";
+        quizFeedback.className = "quiz-feedback";
+    }
+    perbaruiTampilanKuis();
+}
+
 function perbaruiTampilanKuis() {
     if (!quizTarget || !quizScore) {
         return;
@@ -265,25 +396,56 @@ function perbaruiTampilanKuis() {
     quizTarget.textContent = kuis.target();
     const statistik = kuis.statistik();
     quizScore.textContent = `${statistik.benar} / ${statistik.percobaan} benar`;
+    if (quizCombo) {
+        const beruntun = statistik.beruntun ?? 0;
+        if (beruntun >= 2) {
+            quizCombo.textContent = `×${beruntun} beruntun!`;
+            quizCombo.classList.remove("hidden");
+        } else {
+            quizCombo.textContent = "";
+            quizCombo.classList.add("hidden");
+        }
+    }
 }
 
 function prosesHasilKuis(nama) {
-    if (!quizFeedback || !kuis.statistik) {
+    if (!quizFeedback || !kuis.statistik || !nama || nama === simbolKuisTerakhir) {
         return;
     }
     const hasil = kuis.tebak(nama);
     if (!hasil.diproses) {
         return;
     }
-    quizFeedback.textContent = hasil.benar ? `Benar! ${nama}` : `Belum tepat: ${nama}`;
-    quizFeedback.className = `quiz-feedback ${hasil.benar ? "is-correct" : "is-wrong"}`;
-    if (nextQuizBtn) {
-        nextQuizBtn.disabled = !hasil.benar;
+    simbolKuisTerakhir = nama;
+    batalkanTimerAutoLanjut();
+    if (hasil.benar) {
+        const teksCombo = hasil.beruntun >= 2 ? ` (×${hasil.beruntun} beruntun)` : "";
+        const akanAutoLanjut = Boolean(quizAutoNext?.checked);
+        quizFeedback.textContent = `Benar! ${nama}${teksCombo}${akanAutoLanjut ? " · Lanjut otomatis..." : ""}`;
+        quizFeedback.className = "quiz-feedback is-correct";
+        tampilkanFlashKuis();
+        if (nextQuizBtn) {
+            nextQuizBtn.disabled = false;
+        }
+        if (akanAutoLanjut) {
+            timerAutoLanjut = setTimeout(() => {
+                timerAutoLanjut = null;
+                lanjutKeTargetBerikutnya();
+            }, JEDA_AUTO_LANJUT_MS);
+        }
+    } else {
+        quizFeedback.textContent = `Belum tepat: ${nama}`;
+        quizFeedback.className = "quiz-feedback is-wrong";
+        if (nextQuizBtn) {
+            nextQuizBtn.disabled = true;
+        }
     }
     perbaruiTampilanKuis();
 }
 
 function mulaiKuis() {
+    batalkanTimerAutoLanjut();
+    simbolKuisTerakhir = null;
     kuis.mulai();
     kuis.pilihMode(modeDeteksi);
     if (quizFeedback) {
@@ -300,14 +462,11 @@ function mulaiKuis() {
 }
 
 startQuizBtn?.addEventListener("click", mulaiKuis);
-nextQuizBtn?.addEventListener("click", () => {
-    kuis.targetBerikutnya();
-    nextQuizBtn.disabled = true;
-    if (quizFeedback) {
-        quizFeedback.textContent = "Target baru siap.";
-        quizFeedback.className = "quiz-feedback";
+nextQuizBtn?.addEventListener("click", lanjutKeTargetBerikutnya);
+quizAutoNext?.addEventListener("change", () => {
+    if (!quizAutoNext.checked) {
+        batalkanTimerAutoLanjut();
     }
-    perbaruiTampilanKuis();
 });
 
 function prosesTanganTerlihat(hasil) {
@@ -355,6 +514,7 @@ function prosesTanganTerlihat(hasil) {
                 confidence: hasilBisindo.isyarat.keyakinan
             });
             perbaruiStatusTombolSuara(true);
+            mungkinBicaraOtomatis(hasilBisindo.isyarat.nama);
         }
         return;
     }
@@ -387,6 +547,7 @@ function prosesTanganTerlihat(hasil) {
             confidence: hasilStabil.isyarat.keyakinan
         });
         perbaruiStatusTombolSuara(true);
+        mungkinBicaraOtomatis(hasilStabil.isyarat.nama);
     }
 }
 
@@ -395,12 +556,15 @@ function prosesTanpaTangan() {
     if (!harusResetUI) {
         return;
     }
+    simbolKuisTerakhir = null;
+    simbolBicaraTerakhir = null;
     ui.aturTagTangan("0 Tangan");
     ui.aturStatus("Mencari tangan...", "active");
     ui.tampilkanHasil("Tangan Tidak Terlihat", "Dekatkan telapak tangan ke depan kamera.", {});
 }
 
 window.addEventListener("pagehide", () => {
+    batalkanTimerAutoLanjut();
     if (kendaliKamera.punyaStream()) {
         matikanKamera();
     }
@@ -420,10 +584,14 @@ function perbaruiDaftarSuara() {
     }
     suaraDicek = true;
     suaraIndonesia =
-        daftar.find((v) => v.lang.toLowerCase() === "id-id") ||
+        daftar.find((v) => v.lang.toLowerCase().replace("_", "-") === "id-id") ||
         daftar.find((v) => v.lang.toLowerCase().startsWith("id")) ||
+        daftar.find((v) => /bahasa indonesia|indonesian/i.test(v.name)) ||
         null;
     perbaruiStatusTombolSuara(hasilBisaDibacakan);
+    if (!suaraIndonesia && sentenceStatus && sentenceText?.value.trim().length === 0) {
+        aturStatusKalimat("Suara id-ID tidak terpasang");
+    }
 }
 
 if (btnSuara) {
@@ -438,25 +606,67 @@ if (btnSuara) {
             if (!hasilBisaDibacakan) {
                 return;
             }
-            const teks = ui.ambilTeksHasil();
-            if (!teks) {
-                return;
-            }
-            const ucapan = new SpeechSynthesisUtterance(teks);
-            ucapan.lang = suaraIndonesia?.lang || "id-ID";
-            ucapan.rate = preferensi.kecepatanSuara;
-            if (suaraIndonesia) {
-                ucapan.voice = suaraIndonesia;
-            }
-            ucapan.onerror = (event) => {
-                if (event.error !== "canceled" && event.error !== "interrupted") {
-                    console.warn("Gagal memutar suara hasil isyarat:", event.error);
-                }
-            };
-            window.speechSynthesis.cancel();
-            window.speechSynthesis.speak(ucapan);
+            bacakanTeks(ui.ambilTeksHasil());
         });
     }
+}
+
+if (autoSpeakToggle && !speechDidukung) {
+    autoSpeakToggle.disabled = true;
+}
+
+if (sentenceText) {
+    sentenceText.addEventListener("input", () => {
+        perbaruiTombolKalimat();
+        aturStatusKalimat(sentenceText.value.trim().length > 0 ? "Siap dibacakan" : "Siap merangkai");
+    });
+
+    addSentenceBtn?.addEventListener("click", () => {
+        if (!hasilBisaDibacakan) {
+            return;
+        }
+        const { teks, adalahHuruf } = formatTeksUntukKalimat(ui.ambilTeksHasil());
+        if (!teks) {
+            return;
+        }
+        const saatIni = sentenceText.value;
+        if (!saatIni) {
+            sentenceText.value = teks;
+        } else if (adalahHuruf || /\s$/.test(saatIni)) {
+            sentenceText.value = `${saatIni}${teks}`;
+        } else {
+            sentenceText.value = `${saatIni} ${teks}`;
+        }
+        perbaruiTombolKalimat();
+        aturStatusKalimat(`Ditambahkan: ${teks}`);
+    });
+
+    spaceSentenceBtn?.addEventListener("click", () => {
+        if (sentenceText.value.length > 0 && !/\s$/.test(sentenceText.value)) {
+            sentenceText.value += " ";
+            perbaruiTombolKalimat();
+        }
+    });
+
+    backspaceSentenceBtn?.addEventListener("click", () => {
+        sentenceText.value = sentenceText.value.slice(0, -1);
+        perbaruiTombolKalimat();
+        aturStatusKalimat(sentenceText.value.trim().length > 0 ? "Karakter dihapus" : "Siap merangkai");
+    });
+
+    clearSentenceBtn?.addEventListener("click", () => {
+        sentenceText.value = "";
+        perbaruiTombolKalimat();
+        aturStatusKalimat("Kalimat dibersihkan");
+    });
+
+    speakSentenceBtn?.addEventListener("click", () => {
+        if (bacakanTeks(sentenceText.value)) {
+            aturStatusKalimat("Membacakan...");
+        }
+    });
+
+    perbaruiTombolKalimat();
 }
 
 function aturModeDeteksi(modeBaru) {

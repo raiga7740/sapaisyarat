@@ -17,15 +17,40 @@ test("kuis memilih target deterministik dan menghitung jawaban", () => {
         benar: false,
         target: "Halo",
         benarTotal: 0,
-        percobaan: 1
+        percobaan: 1,
+        beruntun: 0,
+        terbaik: 0
     });
     assert.deepEqual(kuis.tebak(" halo "), {
         diproses: true,
         benar: true,
         target: "Halo",
         benarTotal: 1,
-        percobaan: 2
+        percobaan: 2,
+        beruntun: 1,
+        terbaik: 1
     });
+});
+
+test("kuis melacak combo beruntun, mengunci target yang sudah benar, dan menghindari target sama berurutan", () => {
+    const kuis = buatKuis({ mode: "dasar", target: "Halo", acak: () => 0 });
+    assert.equal(kuis.tebak("Halo").beruntun, 1);
+    assert.equal(kuis.tebak("Halo").diproses, false);
+    assert.equal(kuis.statistik().benar, 1);
+    assert.equal(kuis.statistik().percobaan, 1);
+
+    const berikutnya = kuis.targetBerikutnya();
+    assert.notEqual(berikutnya, "Halo");
+    assert.equal(kuis.tebak(berikutnya).beruntun, 2);
+    assert.equal(kuis.statistik().terbaik, 2);
+
+    kuis.targetBerikutnya();
+    assert.equal(kuis.tebak("Tunjuk").beruntun, 0);
+    assert.equal(kuis.statistik().terbaik, 2);
+
+    kuis.pilihMode("bisindo");
+    assert.equal(kuis.statistik().beruntun, 0);
+    assert.equal(kuis.statistik().terbaik, 0);
 });
 
 test("kuis mengganti mode dan mereset statistik", () => {

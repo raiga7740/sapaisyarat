@@ -1,218 +1,158 @@
 # SapaIsyarat
 
-Platform web penerjemah bahasa isyarat (BISINDO/SIBI) dan pelacakan tangan real-time berbasis browser, dibangun dengan **Laravel 13**, **Vite**, dan **MediaPipe**.
+Platform web penerjemah bahasa isyarat BISINDO dan pelacakan tangan real-time di browser, dibangun dengan Laravel 13, Vite, dan MediaPipe HandLandmarker.
 
-Seluruh pemrosesan kamera berjalan lokal di browser pengguna tanpa mengirim aliran video ke server.
+Deteksi kamera berjalan di browser dan aliran video tidak dikirim ke server. Rekaman landmark serta event latihan dapat disimpan ke akun pengguna.
 
----
+## Fitur utama
 
-## Fitur Utama
+- **Landing page (`/`)** — pengenalan SapaIsyarat, cakupan BISINDO A–Y, 9 gestur dasar, dan penjelasan pipeline deteksi tangan.
+- **Autentikasi (`/login`, `/register`, `POST /logout`)** — pendaftaran, login dengan opsi ingat saya, rate limiting, normalisasi email, validasi kata sandi, dan pesan Indonesia.
+- **Dashboard (`/dashboard`, wajib login)** — cakupan huruf dan gestur, kamus pratinjau, statistik latihan, riwayat rekaman berpaginasi, pemeriksaan kamera/WebGL, dan tautan pengaturan akun.
+- **Lab deteksi (`/lab`, publik)** — kamera browser dengan MediaPipe HandLandmarker, hingga 2 tangan, fallback GPU ke CPU, overlay landmark, skor keyakinan, pembacaan suara, kuis, auto-next, dan penyusunan kalimat.
+- **Alat rekam (`/lab/rekaman`, publik)** — rekam 8–90 frame landmark, unduh JSON, atau simpan rekaman ke akun jika sudah login.
+- **Profil dan preferensi (wajib login)** — ubah nama, email, kata sandi, mode Lab, tampilan nomor titik, dan kecepatan suara.
+- **Practice events (wajib login)** — kirim batch event dengan `clientId` idempoten serta ringkasan statistik per pengguna.
 
-- **Landing Page (`/`)** — Halaman pengenalan SapaIsyarat, alur kerja, arsitektur pipeline, studi kasus penerapan, serta simulasi demo interaktif dengan Web Speech API (`id-ID`). Navigasi menampilkan tautan **Dashboard** atau **Masuk/Daftar** sesuai status login.
-- **Autentikasi (`/login`, `/register`, `POST /logout`)**:
-  - Pendaftaran akun baru dengan validasi nama, email unik, dan kata sandi minimal 8 karakter (maksimal 72 karakter) yang dikonfirmasi ulang.
-  - Login dengan opsi **Ingat saya**, pembatasan 5 percobaan gagal per email+IP, dan pesan validasi berbahasa Indonesia (`lang/id`).
-  - Email dinormalisasi (huruf kecil + trim) di login maupun register, sehingga login tidak membedakan huruf besar/kecil.
-  - Logout membatalkan sesi dan merotasi token CSRF.
-- **Dashboard (`/dashboard`, wajib login)** — Ringkasan cakupan huruf BISINDO (6 statis 1 tangan, 17 statis 2 tangan, 2 dinamis), 9 gestur dasar, kamus referensi cepat, pemeriksaan kesiapan kamera + WebGL di browser, info akun, serta tautan cepat ke Lab dan alat rekam.
-- **Lab Deteksi Kamera (`/lab`)** — Halaman eksperimen pelacakan tangan real-time menggunakan kamera browser (`getUserMedia`) dan **MediaPipe HandLandmarker**:
-  - Deteksi hingga 2 tangan (21 titik sendi per tangan) dengan fallback otomatis GPU → CPU dan penanganan kamera terputus.
-  - Opsi tampilan nomor titik landmark (`0–20`) pada overlay canvas.
-  - Penghitungan status jari terbuka bebas-rotasi secara real-time (jempol, telunjuk, tengah, manis, kelingking) dengan stabilisasi antar-frame.
-  - **Mode Kombinasi Jari (9 gestur)**: **Halo**, **Bagus**, **Kepalan**, **Tunjuk**, **Damai**, **Tiga**, **Empat**, **Panggil**, dan **Sayang**.
-  - **Mode Alfabet BISINDO (A–Y, sesuai poster GERKATIN Solo)**:
-    - *1 Tangan Statis (6 huruf)*: **C, I, L, O, U, V**
-    - *2 Tangan Statis (17 huruf)*: **A, B, D, E, F, G, H, K, M, N, P, Q, S, T, W, X, Y**
-    - *1 Tangan Gerakan (2 huruf)*: **J** (ayunan kelingking), **R** (jentikan jari)
-    - *Catatan*: Huruf **Z** belum didukung karena membutuhkan pelacakan sendi siku/lengan bawah.
-  - Pembacaan suara hasil isyarat menggunakan Web Speech API (`id-ID`).
+Cakupan klasifikasi saat ini:
 
----
+- Statis 1 tangan (6): C, I, L, O, U, V.
+- Statis 2 tangan (17): A, B, D, E, F, G, H, K, M, N, P, Q, S, T, W, X, Y.
+- Dinamis (2): J dan R.
+- Gestur dasar (9): Halo, Bagus, Kepalan, Tunjuk, Damai, Tiga, Empat, Panggil, Sayang.
+- Huruf Z belum didukung karena membutuhkan informasi gerakan lengan/siku. Pengenalan ekspresi wajah/FaceLandmarker juga belum diimplementasikan.
 
-## Teknologi
+## Teknologi dan versi terinstal
 
-- **Backend:** PHP 8.3, Laravel 13
-- **Frontend & Bundler:** Vite 8, Tailwind CSS v4, Blade, Vanilla JS (ES Modules)
-- **Computer Vision:** `@mediapipe/tasks-vision` (`0.10.14`, dimuat dinamis dari CDN saat runtime)
-- **Tipografi:** Plus Jakarta Sans, DM Sans, JetBrains Mono
+| Komponen | Versi |
+| --- | --- |
+| PHP | 8.3.30 |
+| Laravel | 13.46.0 (constraint `^13.17`) |
+| PHPUnit | 12.5.48 |
+| Node.js lokal | 24.22.2 |
+| Vite | 8.4.2 |
+| Tailwind CSS | 4.3.5 |
+| ESLint | 10.17.0 |
+| Prettier | 3.10.3 |
+| MediaPipe Tasks Vision | 0.10.14 |
 
----
+MediaPipe vision bundle, WASM, dan model di-self-host dari:
 
-## Struktur File Penting
+- `public/vendor/mediapipe/`
+- `public/models/hand_landmarker.task`
+
+Loader bersama berada di `resources/js/mediapipe.js`. Inferensi memakai `requestVideoFrameCallback` bila tersedia, dengan fallback `requestAnimationFrame`, dan dibatasi sekitar 30 fps melalui `PERFORMA.intervalInferensiMs` di `resources/js/thresholds.js`.
+
+## Struktur penting
 
 ```text
-├── app/
-│   ├── Http/
-│   │   ├── Controllers/
-│   │   │   ├── DashboardController.php        # Data ringkasan dashboard (grup huruf & gestur)
-│   │   │   └── Auth/
-│   │   │       ├── AuthenticatedSessionController.php # Login, logout, regenerasi sesi
-│   │   │       └── RegisteredUserController.php       # Pendaftaran akun baru
-│   │   └── Requests/
-│   │       └── Auth/
-│   │           ├── LoginRequest.php           # Validasi + rate limit login (5 percobaan)
-│   │           └── RegisterRequest.php        # Validasi + normalisasi email register
-│   └── Models/
-│       └── User.php
-├── lang/
-│   └── id/
-│       ├── auth.php                           # Pesan autentikasi Indonesia
-│       └── validation.php                     # Pesan validasi Indonesia
-├── resources/
-│   ├── css/
-│   │   ├── app.css
-│   │   └── lab.css              # Gaya halaman Lab & Alat Rekam (selaras dengan landing page)
-│   ├── js/
-│   │   ├── bisindo.js           # Klasifikasi alfabet BISINDO A–Y (1-tangan, 2-tangan, dinamis)
-│   │   ├── gesture.js           # Geometri jari, pemilihan tangan utama, & stabilisasi
-│   │   ├── thresholds.js        # Seluruh ambang numerik klasifikasi (satu tempat untuk tuning)
-│   │   ├── kamera.js            # Lifecycle getUserMedia: izin, track ended, pembersihan
-│   │   ├── ui.js                # Pembaruan DOM dengan dirty check
-│   │   ├── renderer.js          # Overlay canvas: koneksi sendi, nomor titik, rasio tampilan
-│   │   ├── rekaman.js           # Skema & validasi berkas rekaman landmark
-│   │   ├── evaluasi.js          # Evaluasi akurasi classifier memakai rekaman
-│   │   ├── lab.js               # Glue halaman Lab (/lab)
-│   │   └── rekaman-halaman.js   # Glue alat rekam (/lab/rekaman)
-│   └── views/
-│       ├── welcome.blade.php    # Landing page SapaIsyarat
-│       ├── dashboard.blade.php  # Dashboard pengguna (wajib login)
-│       ├── auth/
-│       │   ├── login.blade.php  # Halaman masuk
-│       │   └── register.blade.php # Halaman daftar
-│       ├── lab.blade.php        # Halaman Lab Deteksi Kamera (/lab)
-│       └── rekaman.blade.php    # Alat rekam landmark (/lab/rekaman)
-├── routes/
-│   └── web.php                  # Route / , /dashboard , /login , /register , /logout , /lab , /lab/rekaman
-├── database/
-│   ├── migrations/              # Tabel users, cache, jobs (termasuk session)
-│   └── factories/
-│       └── UserFactory.php
-├── scripts/
-│   └── evaluasi-rekaman.mjs     # npm run evaluasi (akurasi dari tests/fixtures/rekaman)
-├── tests/
-│   ├── Feature/
-│   │   ├── DashboardTest.php    # Akses dashboard: tamu diarahkan ke login, user melihat data
-│   │   ├── LabPageTest.php      # Feature test halaman /lab dan route utama
-│   │   └── Auth/
-│   │       ├── AuthenticationTest.php # Login, logout, throttle, email case-insensitive, pesan Indonesia
-│   │       └── RegistrationTest.php   # Registrasi, email duplikat, normalisasi, throttle, batas password
-│   ├── support/
-│   │   └── dom-palsu.js         # Stub DOM untuk menguji modul lab di Node
-│   ├── fixtures/
-│   │   └── rekaman/             # Berkas JSON rekaman landmark (contoh sintetis + rekaman nyata)
-│   └── Unit/
-│       ├── bisindo.test.js         # Klasifikasi huruf BISINDO A–Y
-│       ├── bisindoKalibrasi.test.js# Batas false positive & recall classifier
-│       ├── gesture.test.js         # Geometri jari & stabilisasi gestur
-│       ├── kamera.test.js          # Lifecycle kamera
-│       ├── renderer.test.js        # Overlay canvas
-│       ├── ui.test.js              # Pembaruan DOM & badge keyakinan
-│       ├── rekaman.test.js         # Skema & validasi rekaman
-│       ├── evaluasi.test.js        # Evaluasi akurasi
-│       └── labGlue.test.js         # Regresi alur tombol kamera di /lab
-└── vite.config.js               # Konfigurasi input asset Vite
+app/
+├── Http/Controllers/
+│   ├── Auth/                         # login, register, logout
+│   ├── DashboardController.php
+│   ├── RecordingController.php
+│   ├── PracticeEventController.php
+│   ├── ProfileController.php
+│   └── PreferencesController.php
+├── Http/Requests/                    # validasi auth, profil, preferensi, rekaman, event
+└── Models/                           # User, Recording, PracticeEvent
+
+resources/
+├── js/
+│   ├── bisindo.js                    # klasifikasi BISINDO A–Y
+│   ├── gesture.js                    # geometri jari, gestur, stabilisasi
+│   ├── thresholds.js                 # ambang klasifikasi dan performa
+│   ├── kamera.js                     # lifecycle getUserMedia
+│   ├── ui.js                         # pembaruan DOM
+│   ├── renderer.js                   # overlay canvas
+│   ├── mediapipe.js                  # loader lokal dan penjadwal frame
+│   ├── rekaman.js                    # skema dan validasi JSON rekaman
+│   ├── rekaman-halaman.js            # glue halaman /lab/rekaman
+│   ├── evaluasi.js                   # evaluasi classifier dari frame
+│   ├── statistik.js                  # antrean dan pengiriman practice event
+│   ├── preferensi.js                 # normalisasi preferensi Lab
+│   ├── kuis.js                       # state machine kuis
+│   └── lab.js                        # glue halaman /lab
+└── views/                            # landing, dashboard, auth, Lab, rekam, profil
+
+database/
+├── migrations/                       # users, preferences, recordings, practice_events, cache, jobs
+└── factories/
+
+routes/web.php                        # seluruh route aplikasi
+public/models/                        # model HandLandmarker
+public/vendor/mediapipe/              # vision bundle dan WASM
+scripts/evaluasi-rekaman.mjs           # npm run evaluasi
+tests/Feature/                        # PHPUnit feature tests
+tests/Unit/                           # JS unit tests dan PHP example tests
+tests/fixtures/rekaman/                # fixture JSON rekaman
+vite.config.js                        # input asset Vite
 ```
 
----
+## Statistik latihan
 
-## Keyakinan Klasifikasi
+`PracticeEvent::statistikUntukUser()` memisahkan dua kelompok metrik:
 
-Setiap hasil huruf membawa skor `keyakinan` (0–1) yang ditampilkan di halaman Lab.
-Skor mengukur seberapa jauh sebuah aturan melewati batasnya, bukan sekadar
-lulus/gagal, sehingga pose yang hanya "nyaris cocok" ditolak alih-alih dipaksa
-menjadi huruf. Ambangnya ada di `resources/js/thresholds.js` (`KEYAKINAN`).
+- `total`, `hariIni`, dan `mingguIni` menghitung semua event yang tersimpan, termasuk `accepted=false`.
+- `diterimaHariIni`, rata-rata keyakinan, streak, agregat per mode, deteksi terpopuler, target harian, serta huruf dan gestur dikuasai hanya memakai event dengan `accepted=true`.
 
-Angka acuan (20.000 pasangan landmark acak, `tests/Unit/bisindoKalibrasi.test.js`):
+Endpoint `POST /practice-events` menyimpan `accepted` default `true` bila field tidak dikirim. Endpoint `GET /practice-events/summary` mengembalikan ringkasan yang sama dengan dashboard.
 
-| Kondisi | False positive |
-| --- | --- |
-| Tanpa gerbang keyakinan | 5.48% (1096 dari 20.000, hampir semua terbaca "G") |
-| Dengan gerbang keyakinan | 0.50% (100 dari 20.000) |
+## Keyakinan dan evaluasi classifier
 
-Recall pose huruf asli dengan derau ringan (sigma 0.004) tetap 79–100% per huruf.
+Ambang klasifikasi terpusat di `resources/js/thresholds.js` (`KEYAKINAN`). Unit test `tests/Unit/bisindoKalibrasi.test.js` menguji false positive pada landmark acak dan recall pose dengan derau. Jangan menurunkan ambang hanya untuk membuat test lulus; ukur dampaknya terlebih dahulu.
 
----
+## Alat rekam landmark
 
-## Alat Rekam Landmark (`/lab/rekaman`)
+1. Buka `/lab/rekaman` dan nyalakan kamera.
+2. Isi label, misalnya `Huruf P` atau `halo`, lalu tekan **Mulai Rekam**.
+3. Tahan pose hingga minimal 8 frame; maksimum 90 frame.
+4. Tekan **Simpan JSON** untuk mengunduh berkas, atau **Simpan ke Akun** bila sudah login.
+5. Untuk fixture evaluasi, pindahkan JSON ke `tests/fixtures/rekaman/` dan jalankan `npm run evaluasi`.
 
-Halaman internal untuk merekam pose tangan nyata menjadi berkas JSON, agar unit
-test tidak hanya bergantung pada pose sintetis.
+Skema versi 1 didokumentasikan di `resources/js/rekaman.js`. Setiap titik landmark harus berisi tiga koordinat numerik (`x`, `y`, `z`) untuk `lm` maupun `tangan2`; validasi browser dan server disamakan.
 
-1. Buka `/lab/rekaman`, nyalakan kamera, tahan satu pose.
-2. Isi label (`Huruf P`, atau `halo`), tekan **Mulai Rekam** (maksimal 90 frame).
-3. Tekan **Simpan JSON**; halaman menampilkan akurasi frame tersebut dan mengunduh berkas.
-4. Pindahkan berkas ke `tests/fixtures/rekaman/`, lalu jalankan `npm run evaluasi`.
+> Fixture `contoh-huruf-c.json` dan `contoh-huruf-o.json` saat ini bertanda `"sumber": "sintetis"`. Lulus evaluasi pada fixture tersebut hanya membuktikan pipeline, bukan akurasi pada tangan manusia. Uji end-to-end dengan kamera dan tangan sungguhan masih diperlukan.
 
-Skema berkas didokumentasikan di `resources/js/rekaman.js`. Hanya koordinat
-21 titik per tangan yang disimpan, tidak ada video.
+## Menjalankan di lokal
 
-> Berkas contoh `contoh-huruf-o.json` dan `contoh-huruf-c.json` bertanda
-> `"sumber": "sintetis"`. Itu hanya untuk menguji pipeline, bukan bukti akurasi
-> pada tangan manusia. Ganti dengan rekaman kamera Anda sendiri.
+Prasyarat: PHP `>= 8.3`, Composer, Node.js, dan npm.
 
----
+```bash
+composer install
+npm install
+cp .env.example .env
+php artisan key:generate
+# Buat database/database.sqlite bila belum ada, lalu:
+php artisan migrate
+npm run build
+php artisan serve
+```
 
-## Cara Menjalankan di Lokal
+Halaman yang tersedia:
 
-### Prasyarat
-- PHP `>= 8.3` & Composer
-- Node.js & npm
+- `http://127.0.0.1:8000/`
+- `http://127.0.0.1:8000/register`
+- `http://127.0.0.1:8000/login`
+- `http://127.0.0.1:8000/dashboard`
+- `http://127.0.0.1:8000/lab`
+- `http://127.0.0.1:8000/lab/rekaman`
 
-### Langkah Instalasi
+Akses kamera memerlukan konteks aman: `localhost`, `127.0.0.1`, atau HTTPS. Model dan WASM MediaPipe sudah lokal; font Google tetap merupakan resource eksternal.
 
-1. **Clone repository**
-   ```bash
-   git clone https://github.com/raiga7740/sapaisyarat.git
-   cd sapaisyarat
-   ```
+## Pengujian
 
-2. **Install dependency PHP & Node.js**
-   ```bash
-   composer install
-   npm install
-   ```
+```bash
+npm test                         # unit test JavaScript dengan node:test
+npm run lint                     # ESLint
+npm run format:check             # Prettier
+php artisan test --compact       # PHPUnit
+npm run evaluasi                 # evaluasi fixture rekaman
+vendor/bin/pint --dirty --format agent  # format PHP (gunakan php vendor/bin/pint jika gateway memblokir binary)
+```
 
-3. **Konfigurasi environment**
-   ```bash
-   cp .env.example .env
-   php artisan key:generate
-   ```
-
-4. **Migrasi database**
-   ```bash
-   php artisan migrate
-   ```
-   Tabel `users` dan `sessions` dibuat di sini; sesi login disimpan di database (`SESSION_DRIVER=database`).
-
-5. **Build aset frontend**
-   ```bash
-   npm run build
-   ```
-
-6. **Jalankan server lokal**
-   ```bash
-   php artisan serve
-   ```
-   Buka di browser:
-   - Landing page: `http://127.0.0.1:8000`
-   - Daftar akun: `http://127.0.0.1:8000/register`
-   - Masuk: `http://127.0.0.1:8000/login`
-   - Dashboard (setelah login): `http://127.0.0.1:8000/dashboard`
-   - Lab deteksi kamera: `http://127.0.0.1:8000/lab` (tetap dapat diakses tanpa login)
-
-7. **Menjalankan pengujian**
-   ```bash
-   npm test                                   # unit test JS (node:test)
-   npm run lint                               # ESLint
-   npm run format:check                       # Prettier
-   php artisan test                           # PHPUnit
-   npm run evaluasi                           # akurasi dari rekaman nyata
-   ```
-
-> **Catatan:** Akses kamera (`navigator.mediaDevices.getUserMedia`) membutuhkan konteks aman (`http://localhost`, `http://127.0.0.1`, atau `https://`) serta koneksi internet untuk memuat model & WASM MediaPipe dari CDN saat pertama kali dibuka.
-
----
+CI saat ini menjalankan lint, format check, unit test JS, build, PHPUnit, dan Pint. Job evaluasi belum ditambahkan karena fixture yang tersedia masih sintetis.
 
 ## Lisensi
 
-Proyek ini dirilis di bawah lisensi [MIT](https://opensource.org/licenses/MIT).
+Proyek ini dirilis di bawah lisensi MIT.

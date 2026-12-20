@@ -1,289 +1,133 @@
 # HANDOFF — SapaIsyarat
 
-Dokumen serah-terima untuk agent berikutnya. Semua fakta di bawah diambil dari
-kode dan output perintah nyata, bukan dari ingatan. Terakhir diperbarui:
-Desember 2026, sesi Prioritas 1–3.
-
----
+Dokumen serah-terima untuk agent berikutnya. Pembaruan Desember 2026 menggantikan angka dan status dari sesi lama. Fakta di bawah mengikuti kode, lockfile, dan output perintah terbaru; working tree masih memiliki perubahan yang belum di-commit.
 
 ## 1. Konteks
 
-Repo: `C:\Users\MSI I5\face-recognition` (branch `main`, Windows, shell bash/MSYS)
+Repo: `C:\Users\MSI I5\face-recognition` (branch `main`, Windows, shell bash/MSYS).
 
-Produk: **SapaIsyarat**, penerjemah BISINDO berbasis browser. Laravel dipakai
-sebagai shell halaman; seluruh logika pengenalan berjalan di klien.
+Produk: SapaIsyarat, penerjemah BISINDO berbasis browser. Laravel menyediakan halaman, autentikasi, database, dan endpoint; klasifikasi tangan berjalan di klien dengan MediaPipe HandLandmarker.
 
 ### Stack terverifikasi
 
 | Komponen | Versi |
 | --- | --- |
 | PHP | 8.3.30 |
-| Laravel | ^13.17 |
-| PHPUnit | ^12.5.12 |
-| Pint | bawaan Laravel |
-| Node | 24.22.2 lokal (CI memakai 22) |
-| Vite | ^8 |
-| Tailwind | ^4 |
-| ESLint | ^10.17 |
-| Prettier | ^3.10 |
-| Test runner JS | `node:test` (tanpa Jest/Vitest) |
-| MediaPipe | Tasks Vision 0.10.14 dari CDN jsdelivr |
+| Laravel | 13.46.0 terinstal (constraint `^13.17`) |
+| PHPUnit | 12.5.48 |
+| Pint | 1.32.3 |
+| Node.js lokal | 24.22.2 |
+| Node.js CI | 24 |
+| Vite | 8.4.2 |
+| Tailwind CSS | 4.3.5 |
+| ESLint | 10.17.0 |
+| Prettier | 3.10.3 |
+| Test runner JS | `node:test` |
+| MediaPipe | Tasks Vision 0.10.14, aset lokal |
 
-Model: `hand_landmarker` float16 v1 dari `storage.googleapis.com`.
-Konfigurasi: `numHands: 2`, `runningMode: "VIDEO"`, fallback GPU → CPU.
+Model `public/models/hand_landmarker.task` dan WASM/vision bundle di `public/vendor/mediapipe/` di-self-host. Konfigurasi HandLandmarker: `numHands: 2`, `runningMode: "VIDEO"`, fallback GPU ke CPU.
 
-### Peta modul JS (`resources/js/`, total 2919 baris)
+## 2. Status verifikasi
 
-| Berkas | Baris | Tanggung jawab |
-| --- | --- | --- |
-| `bisindo.js` | 882 | Klasifikasi 25 huruf BISINDO (A–Y, tanpa Z) |
-| `lab.js` | 402 | Glue halaman `/lab` |
-| `gesture.js` | 332 | Geometri jari, 9 gestur dasar, stabilisasi |
-| `rekaman-halaman.js` | 328 | Glue halaman `/lab/rekaman` |
-| `ui.js` | 228 | Pembaruan DOM dengan dirty check |
-| `rekaman.js` | 175 | Skema + validasi JSON rekaman landmark |
-| `kamera.js` | 175 | Lifecycle `getUserMedia` |
-| `evaluasi.js` | 150 | Evaluasi akurasi classifier |
-| `thresholds.js` | 132 | **Semua** ambang numerik (satu sumber kebenaran) |
-| `renderer.js` | 114 | Overlay canvas |
+Hasil perintah pada working tree saat dokumentasi diperbarui:
 
-### Cakupan isyarat
+| Perintah | Hasil |
+| --- | --- |
+| `npm test` | 81 test lulus |
+| `php artisan test --compact` | 74 test lulus, 436 assertion |
+| `npm run lint` | lulus |
+| `npm run format:check` | lulus |
+| `npm run build` | lulus |
+| `npm run evaluasi` | lulus, 60/60 frame pada fixture sintetis |
+| `php vendor/bin/pint --dirty --format agent` | lulus |
 
-- **Statis 1 tangan (6):** C, I, L, O, U, V
-- **Statis 2 tangan (17):** A, B, D, E, F, G, H, K, M, N, P, Q, S, T, W, X, Y
-- **Dinamis (2):** J, R
-- **Tidak didukung:** Z
-- **Gestur dasar (9):** bagus, damai, empat, halo, kepalan, panggil, sayang, tiga, tunjuk
+CI `.github/workflows/ci.yml` menjalankan lint, format check, unit test JS, build, PHPUnit, dan Pint. Job `npm run evaluasi` belum ditambahkan.
 
----
+## 3. Fitur yang sudah ada
 
-## 2. Status saat ini — sudah selesai dan terverifikasi
+- Autentikasi, dashboard, profil, preferensi Lab, dan pengaturan kata sandi.
+- Lab publik dengan deteksi hingga 2 tangan, klasifikasi 25 huruf A–Y dan 9 gestur, badge keyakinan, Web Speech API, kuis, auto-next, dan kalimat.
+- Alat rekam publik dengan unduhan JSON serta penyimpanan rekaman ke akun yang login.
+- Riwayat rekaman milik pengguna dengan paginasi, unduhan, dan penghapusan setelah pemeriksaan kepemilikan.
+- Practice events dengan batch, `clientId` idempoten, dan penanganan race condition pada unique constraint.
+- Statistik mentah (`total`, `hariIni`, `mingguIni`) dan statistik accepted-only (`diterimaHariIni`, keyakinan, streak, mode, terpopuler, target, dan mastery).
+- Loader MediaPipe bersama, aset lokal, `requestVideoFrameCallback` dengan fallback rAF, dan batas inferensi 33 ms (sekitar 30 fps).
+- Validasi rekaman browser/server yang sama untuk tiga koordinat numerik pada `lm` dan `tangan2`; perekam menyimpan `z` sebagai angka.
+- Test waktu minggu telah dipin agar tidak bergantung pada hari menjalankan test.
+- Regression test memastikan seluruh huruf A–Y punya URL gambar pratinjau yang ada di `public/images/bisindo/`.
+- Browser QA dengan akun test sementara: dashboard memuat 25 tombol huruf aktif; pratinjau C, P, dan J berubah dengan gambar termuat; menu mobile dan halaman `/lab` serta `/lab/rekaman` tanpa console error. Akun QA telah dihapus.
 
-Semua gerbang lulus pada working tree ini:
+## 4. Peta modul JavaScript
 
-```
-npm run lint          bersih
-npm run format:check  bersih
-npm test              58 test, 58 pass
-php artisan test      8 test, 8 pass, 42 assertion
-pint --test           passed
-npm run build         sukses (~234 ms)
-npm run evaluasi      LULUS
-```
+| Berkas | Tanggung jawab |
+| --- | --- |
+| `bisindo.js` | Klasifikasi 25 huruf BISINDO A–Y |
+| `lab.js` | Glue halaman `/lab`, kuis, suara, dan pengiriman event |
+| `gesture.js` | Geometri jari, gestur, pemilihan tangan, stabilisasi |
+| `rekaman-halaman.js` | Glue halaman `/lab/rekaman` |
+| `mediapipe.js` | Loader lokal, fallback GPU/CPU, penjadwal frame |
+| `ui.js` | Pembaruan DOM dengan dirty check |
+| `rekaman.js` | Skema, perekam, validasi, dan konversi frame |
+| `kamera.js` | Lifecycle `getUserMedia` |
+| `evaluasi.js` | Klasifikasi dan evaluasi frame rekaman |
+| `thresholds.js` | Ambang klasifikasi dan interval inferensi |
+| `renderer.js` | Overlay canvas dan rasio tampilan |
+| `statistik.js` | Antrean, retry, dan pengiriman practice event |
+| `kuis.js` | State machine kuis dan combo |
+| `preferensi.js` | Normalisasi preferensi Lab |
 
-### Yang sudah dikerjakan
+## 5. Aturan kerja
 
-1. **Bug tombol kamera** — retry idempoten tanpa listener ganda.
-2. **Refactor `lab.js`** 579 → 402 baris; dipecah ke `kamera.js`, `renderer.js`,
-   `ui.js`; ambang dipusatkan di `thresholds.js`. Kesetaraan perilaku dibuktikan
-   dengan uji diferensial 4000 input acak (0 perbedaan).
-3. **Tooling** — ESLint flat config, Prettier, CI GitHub Actions (job `js` + `php`).
-4. **Skor keyakinan classifier** — false positive turun **5.48% → 0.50%** pada
-   20.000 pasangan landmark acak. Recall dengan derau sigma 0.004:
-   T 81%, P 99%, Q 99%, E 96%, O 100%, C 94%.
-5. **Ambang `KEYAKINAN`** di `thresholds.js`:
-   `duaTanganMin: 0.34`, `satuTanganMin: 0.3`, `kepalanRasioMaks: 0.95`.
-6. **Badge "Keyakinan N%"** di halaman `/lab`.
-7. **`rasioTampilan()`** memakai `clientWidth/clientHeight`, bukan ukuran
-   intrinsik video (memperbaiki jarak ternormalisasi yang miring saat kamera
-   16:9 ditampilkan di kotak 4:3).
-8. **Alat rekam landmark** di `/lab/rekaman` + skema JSON versi 1 + `npm run evaluasi`.
-9. **`tests/Unit/bisindoKalibrasi.test.js`** mengunci batas false positive < 1.5%
-   dan recall > 75% per huruf.
-
----
-
-## 3. Aturan keras
-
-- **Jangan commit, push, atau menulis ulang histori** tanpa perintah eksplisit
-  user. Saat handoff ini dibuat ada 38 entri `git status`: 17 modified dan
-  21 untracked. Itu kerja yang belum di-commit dan harus dipertahankan.
-- `resources/js/app.js` sudah dihapus atas izin user (isinya hanya `//` dan tidak
-  dirujuk di mana pun).
-- **Jangan melemahkan `tests/Unit/bisindoKalibrasi.test.js`** untuk meloloskan
-  perubahan ambang. Kalau ambang sengaja diubah: ukur ulang dengan 20.000 sampel,
-  perbarui angka di test **dan** alasan di komentarnya.
-- **Jangan menaikkan ambang hanya agar test hijau.** Ukur dampaknya ke recall dulu.
-- **Setiap perubahan wajib lulus keenam gerbang** di bagian 2. Jangan klaim lulus
-  tanpa output eksekusi nyata.
-- **Jangan pernah menampilkan isi `.env`** (`APP_KEY`, `DB_PASSWORD`,
-  `REDIS_PASSWORD`).
-- **Jangan buat/hapus file tanpa izin user.** Ini instruksi asli user dan masih
-  berlaku.
+- Jangan commit, push, atau menulis ulang histori tanpa perintah eksplisit dari user.
+- Jangan menghapus file atau mengubah pengaturan sistem tanpa izin user.
+- Jangan menampilkan isi `.env` atau credential.
+- Jangan melemahkan `tests/Unit/bisindoKalibrasi.test.js` untuk meloloskan perubahan ambang. Jika ambang diubah, ukur ulang dengan 20.000 sampel dan perbarui test beserta alasannya.
+- Jangan menaikkan ambang hanya agar test hijau; ukur dampak ke recall terlebih dahulu.
+- Setiap perubahan wajib dijalankan test dan gerbang yang relevan. Laporkan output aktual, bukan asumsi.
 - Bahasa laporan: Indonesia, ringkas, berbasis bukti.
 
----
+## 6. Sisa pekerjaan
 
-## 4. Sisa pekerjaan, urut prioritas
+### 6a. Validasi dengan tangan sungguhan
 
-### Prioritas 4 — Performa (belum disentuh sama sekali)
+Fixture `contoh-huruf-c.json` dan `contoh-huruf-o.json` bertanda `"sumber": "sintetis"`. Hasil evaluasi 100% pada fixture tersebut bukan bukti akurasi pada tangan manusia.
 
-**4a. Throttle inferensi ke ~30 fps.**
-Lokasi: `resources/js/lab.js:191,250` dan loop serupa di `rekaman-halaman.js`.
-Saat ini `requestAnimationFrame` memanggil `detectForVideo` setiap frame layar
-(60–144 Hz). MediaPipe tidak perlu sesering itu. Tambahkan pembatas berbasis
-waktu, mis. hanya inferensi bila `now - terakhirInferensi >= 1000/30`. Ukur FPS
-sebelum/sesudah dengan `performance.now()` dan laporkan angkanya.
+Tindakan berikutnya: rekam minimal 3 contoh dengan kamera dan tangan sungguhan melalui `/lab/rekaman`, simpan JSON ke `tests/fixtures/rekaman/`, lalu jalankan `npm run evaluasi`. Jika akurasi di bawah 80%, selidiki sebagai temuan nyata.
 
-**4b. Ganti rAF ke `requestVideoFrameCallback` bila tersedia.**
-Fallback ke rAF untuk Safari lama. Ini mengikat loop ke frame video, bukan
-refresh layar.
+### 6b. Evaluasi CI
 
-**4c. Self-host WASM + model MediaPipe.**
-Dua konstanta duplikat menunjuk CDN:
+Setelah fixture tangan sungguhan tersedia dan perilaku evaluasi disetujui, tambahkan `npm run evaluasi` ke job JS di CI. Jangan menambahkan gerbang yang hanya menguji fixture sintetis sebagai bukti akurasi manusia.
 
-- `resources/js/lab.js:16-17`
-- `resources/js/rekaman-halaman.js:15-16`
+### 6c. Pindahkan inferensi ke Web Worker setelah profil perangkat
 
-Akibat hari ini: aplikasi tidak bisa jalan offline dan bergantung pada jsdelivr.
-Rencana: taruh `vision_bundle` + `wasm` di `public/vendor/mediapipe/`, model di
-`public/models/hand_landmarker.task`, sajikan lewat `asset()`. Tambahkan penanda
-versi agar cache bisa di-invalidasi.
+Dokumentasi resmi MediaPipe menyatakan `detectForVideo()` synchronous dan memblokir UI thread. Pencarian `Worker`, `new Worker`, `OffscreenCanvas`, dan `transferControlToOffscreen` pada `resources/` dan bundle produksi tidak menemukan Web Worker. `resources/js/lab.js:342` dan `resources/js/rekaman-halaman.js:196` memanggil deteksi langsung pada main thread.
 
-**4d. Hapus duplikasi loader MediaPipe.**
-`lab.js` dan `rekaman-halaman.js` masing-masing punya salinan logika muat AI
-(import `vision_bundle`, `forVisionTasks`, `createFromOptions` GPU → CPU
-fallback). Lihat `lab.js:76,99` dan `rekaman-halaman.js:105,107-118`.
-Buat `resources/js/mediapipe.js` berisi `muatHandLandmarker({ onStatus })` yang
-mengembalikan `{ handLandmarker, drawingUtils, HandLandmarker }`, lalu pakai di
-kedua halaman. Tulis unit test untuk jalur GPU-gagal-CPU seperti
-`tests/Unit/kamera.test.js`.
+Benchmark mikro Node pada scheduler menghasilkan 17–18 callback per 250 ms dengan waktu callback sekitar 0,03 ms per run. Angka ini hanya mengukur overhead penjadwalan, bukan inferensi MediaPipe. Browser profil tidak berhasil menangkap stack MediaPipe karena context berpindah, dan frame kamera otomatis hampir seragam sehingga tidak ada tangan nyata untuk diprofilkan.
 
-**4e. Audit alokasi per frame.**
-`detectForVideo` dipanggil tiap frame; pastikan tidak ada pembuatan array/objek
-besar yang bisa dihindari di loop panas. Ukur dengan Chrome DevTools Performance,
-jangan menebak.
+Tindakan berikutnya: ukur `detectForVideo()` dan frame time pada perangkat dengan tangan nyata, lalu pindahkan loader serta deteksi ke Web Worker jika pemblokiran UI terkonfirmasi. Jangan mengklaim alokasi per frame sudah diukur dari benchmark scheduler.
 
----
+### 6d. Validasi hasil CI Node 24
 
-### Prioritas 5 — Klaim "ekspresi wajah" belum ada implementasinya
+CI dan environment lokal kini sama-sama memakai Node 24. Hasil workflow remote belum diverifikasi; setelah perubahan di-commit dan di-push, baca hasil CI aktual sebelum menyatakan lulus.
 
-**Fakta terverifikasi:** nol baris kode `FaceLandmarker` / `face_landmarker` di
-seluruh `resources/js/`. Yang ada hanya teks klaim dan data contoh hardcoded.
+### 6e. Verifikasi hasil CI Pint
 
-Titik klaim yang harus diputuskan (semua di `resources/views/welcome.blade.php`):
+Pint lokal lulus dengan `php vendor/bin/pint --dirty --format agent`. Hasil workflow Pint remote belum diverifikasi karena perubahan belum di-commit dan di-push.
 
-| Baris | Isi |
-| --- | --- |
-| 7 | title "…& Ekspresi Wajah Real-Time" |
-| 88 | "…dan ekspresi wajah secara real-time" |
-| 122 | `id="expression-tag"` berisi "Ekspresi: Bertanya" |
-| 159 | "gerakan alis, sorot mata, dan ekspresi wajah…" |
-| 179-182 | "Deteksi Wajah & Gestur Tangan", "468 titik wajah" |
-| 227-230 | "Pengenalan Ekspresi Wajah", "analisis kontur wajah secara presisi" |
-| 343 | "Pengenalan ekspresi wajahnya membuat arti kalimat isyarat…" |
-| 434 | deskripsi footer |
-| 484-487 | data contoh hardcoded `expression: "Bertanya"` / `"Ramah"` |
+### 6f. Huruf Z
 
-**Dua opsi, minta user memilih sebelum mengerjakan:**
+Z saat ini belum didukung dan sudah didokumentasikan. Dukungan Z hanya dikerjakan jika memang menjadi requirement; jangan menganggap gambar `z.png` sebagai implementasi klasifikasi.
 
-- **Opsi A (cepat, jujur):** hapus semua klaim dan data contoh itu, ganti dengan
-  "deteksi gestur tangan real-time" yang memang ada. Perkiraan 1 sesi.
-- **Opsi B (fitur nyata):** implementasi FaceLandmarker.
-  - Model `face_landmarker.task`, 478 landmark, 52 blendshape.
-  - Turunkan penanda non-manual dari blendshape: `browInnerUp` +
-    `browOuterUpLeft/Right` (alis terangkat), `jawOpen`, `mouthSmileLeft/Right`,
-    `eyeSquint`.
-  - Tambah `resources/js/wajah.js` dengan classifier berbasis ambang; ambangnya
-    masuk `thresholds.js` mengikuti pola `KEYAKINAN`.
-  - Tambah unit test dengan fixture blendshape, mengikuti pola
-    `bisindoKalibrasi.test.js` (ukur false positive pada blendshape acak).
-  - Perluas `/lab/rekaman` agar bisa merekam blendshape juga, atau buat halaman
-    terpisah.
-  - Perkiraan 3–4 sesi.
+## 7. Cara memulai
 
-**Rekomendasi:** Opsi A dulu agar klaim tidak menyesatkan, Opsi B sebagai
-pekerjaan terpisah setelah Prioritas 4.
+1. Baca `README.md`, `resources/js/thresholds.js`, `resources/js/mediapipe.js`, dan test terkait sebelum mengubah perilaku.
+2. Verifikasi baseline dengan perintah di bagian 2.
+3. Pilih satu prioritas dari bagian 6 dan tanyakan ke user sebelum memulai pekerjaan berikutnya.
+4. Pertahankan perubahan yang sudah ada di working tree; jangan commit atau push tanpa izin.
 
----
+## 8. Catatan working tree
 
-### Prioritas 6 — Utang teknis kecil
-
-**6a. Ganti fixture sintetis dengan rekaman nyata.**
-`tests/fixtures/rekaman/contoh-huruf-o.json` dan `contoh-huruf-c.json` bertanda
-`"sumber": "sintetis"`. Keduanya hanya membuktikan pipeline berjalan, **bukan**
-bukti akurasi pada tangan manusia.
-
-Yang belum pernah dijalankan siapa pun: alur rekam end-to-end dengan kamera dan
-tangan sungguhan (MediaPipe mendeteksi tangan nyata lalu menyimpan frame). Agent
-sebelumnya tidak punya kamera.
-
-Tindakan: minta user merekam minimal 3 huruf lewat `/lab/rekaman`, taruh JSON di
-`tests/fixtures/rekaman/`, jalankan `npm run evaluasi`, laporkan akurasi
-sebenarnya. Kalau di bawah 80%, itu temuan nyata yang harus diselidiki, bukan
-diabaikan.
-
-**6b. Tambah job "evaluasi" ke CI.**
-`.github/workflows/ci.yml` saat ini punya job `js` (lint, format, test, build) dan
-`php`. Belum ada yang menjalankan `npm run evaluasi`. Tambahkan setelah fixture
-nyata tersedia, agar regresi akurasi tertangkap di PR.
-
-**6c. Selaraskan versi Node di CI.**
-CI memakai `node-version: "22"`, lokal 24.22.2. Naikkan ke 24 atau turunkan
-lokal, satu versi saja.
-
-**6d. `resources/js/app.js`** — sudah dihapus atas izin user.
-
-**6e. Dukung huruf Z, atau dokumentasikan bahwa Z memang tidak didukung.**
-Daftar huruf berhenti di Y. Landmark acak tidak pernah menghasilkan Z. Kalau Z
-butuh gerakan dinamis seperti J dan R, tambahkan ke `BISINDO_DINAMIS` di
-`thresholds.js` dan aturan di `bisindo.js` sekitar baris 710.
-
-**6f. Verifikasi klaim "BISINDO/SIBI".**
-Landing page menyebut BISINDO dan SIBI, tetapi kode hanya mengimplementasikan
-BISINDO. SIBI adalah sistem berbeda (bukan bahasa isyarat alami). Perjelas atau
-hapus.
-
----
-
-## 5. Cara memulai
-
-**Langkah 1 — Verifikasi baseline sebelum menyentuh apa pun:**
-
-```bash
-cd "C:/Users/MSI I5/face-recognition"
-npm run lint && npm run format:check && npm test && npm run build
-php artisan test --compact
-php vendor/laravel/pint/builds/pint --test --format agent
-npm run evaluasi
-```
-
-Ekspektasi: 58 JS pass, 8 PHP pass / 42 assertion, build sukses, evaluasi LULUS.
-Bila tidak cocok, laporkan ke user dulu, jangan "memperbaiki" dengan menurunkan
-standar test.
-
-**Langkah 2 — Baca berurutan:** `README.md`, `resources/js/thresholds.js`,
-`resources/js/bisindo.js` (bagian `cocokkanPasangan`),
-`tests/Unit/bisindoKalibrasi.test.js`.
-
-**Langkah 3 — Tanyakan ke user satu pertanyaan saja:**
-"Prioritas 4 (performa), atau Prioritas 5 opsi A (hapus klaim ekspresi wajah) dulu?"
-
-Rekomendasi: Prioritas 5 opsi A dulu karena itu klaim palsu yang aktif tampil ke
-pengunjung, sementara Prioritas 4 hanya soal efisiensi.
-
-**Langkah 4 —** Kerjakan satu prioritas per sesi, laporkan dengan angka yang
-diukur, tunggu konfirmasi sebelum lanjut. Itu pola kerja yang sudah disepakati
-user.
-
----
-
-## 6. Catatan gaya untuk agent
-
-- User memakai bahasa Indonesia, memanggil asisten "Alya". Nada ramah tapi lugas,
-  tanpa basa-basi.
-- Selalu minta izin sebelum menghapus file atau mengubah pengaturan sistem.
-- User sangat menghargai koreksi diri. Kalau salah ukur atau salah diagnosis,
-  katakan terus terang dan tunjukkan angka yang benar. Pola ini sudah beberapa
-  kali terbukti bernilai di sesi sebelumnya.
-- Jangan menyajikan kesimpulan dari asumsi. Setiap klaim "sudah diperbaiki" harus
-  disertai output perintah yang benar-benar dijalankan.
-- Prioritaskan solusi gratis / tanpa biaya tambahan.
-
----
-
-## 7. Catatan kesalahan hitung
-
-Pada laporan lisan sesi Prioritas 3 disebut "17 file diubah, 16 file/folder
-baru". Hitungan `git status --short` yang sebenarnya 38 baris: **17 modified dan
-21 untracked**. Angka 16 itu keliru; pakai 21.
+- Perubahan kode dan test sebelumnya belum di-commit.
+- `public/images/bisindo/` saat ini untracked, tetapi dashboard memakai gambar pratinjau dari path tersebut. Pastikan aset tersebut turut dipertimbangkan saat commit diizinkan.
+- `public/build/` di-generate dan di-ignore; jangan mengandalkan perubahan pada folder build sebagai sumber kode.
+- `.env` dan `database/*.sqlite` di-ignore; jangan membaca atau mempublikasikan credential.

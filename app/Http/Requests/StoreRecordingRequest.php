@@ -37,6 +37,8 @@ class StoreRecordingRequest extends FormRequest
             'data.frames.*.lm.*' => ['array', 'size:3'],
             'data.frames.*.lm.*.*' => ['numeric'],
             'data.frames.*.tangan2' => ['nullable', 'array', 'size:21'],
+            'data.frames.*.tangan2.*' => ['array', 'size:3'],
+            'data.frames.*.tangan2.*.*' => ['numeric'],
             'data.frames.*.sisi' => ['nullable', 'array', 'max:2'],
             'data.frames.*.skorTangan' => ['nullable', 'array', 'max:2'],
         ];

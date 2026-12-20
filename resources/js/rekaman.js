@@ -39,7 +39,7 @@ export const REKAMAN = {
 };
 
 function ratakanLandmark(lm) {
-    return lm.map((p) => [Number(p.x.toFixed(5)), Number(p.y.toFixed(5)), Number(p.z ?? 0).toFixed(5)]);
+    return lm.map((p) => [Number(p.x.toFixed(5)), Number(p.y.toFixed(5)), Number((p.z ?? 0).toFixed(5))]);
 }
 
 function segarkanLandmark(lm) {
@@ -105,6 +105,10 @@ export function buatPerekam({ label, maksFrame = REKAMAN.maksFrame, catatan = ""
     };
 }
 
+function titikLandmarkValid(titik) {
+    return Array.isArray(titik) && titik.length === 3 && titik.every((koordinat) => Number.isFinite(koordinat));
+}
+
 /**
  * Memeriksa apakah sebuah objek JSON sesuai skema rekaman.
  * Mengembalikan { valid, kesalahan }.
@@ -133,15 +137,21 @@ export function validasiRekaman(data) {
             return;
         }
         for (let j = 0; j < f.lm.length; j += 1) {
-            const p = f.lm[j];
-            if (!Array.isArray(p) || p.length < 2 || !Number.isFinite(p[0]) || !Number.isFinite(p[1])) {
-                kesalahan.push(`frame ${i}: titik ${j} tidak valid`);
+            if (!titikLandmarkValid(f.lm[j])) {
+                kesalahan.push(`frame ${i}: titik lm ${j} harus berisi tiga koordinat numerik`);
                 break;
             }
         }
         if (f.tangan2 !== null && f.tangan2 !== undefined) {
             if (!Array.isArray(f.tangan2) || f.tangan2.length !== REKAMAN.jumlahLandmark) {
                 kesalahan.push(`frame ${i}: tangan2 harus ${REKAMAN.jumlahLandmark} titik atau null`);
+            } else {
+                for (let j = 0; j < f.tangan2.length; j += 1) {
+                    if (!titikLandmarkValid(f.tangan2[j])) {
+                        kesalahan.push(`frame ${i}: titik tangan2 ${j} harus berisi tiga koordinat numerik`);
+                        break;
+                    }
+                }
             }
         }
     });

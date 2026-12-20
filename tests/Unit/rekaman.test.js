@@ -80,6 +80,8 @@ test("buatPerekam menyusun berkas sesuai skema dan membulatkan koordinat", () =>
     assert.equal(f.tangan2.length, 21);
     assert.deepEqual(f.sisi, ["Kanan", "Kiri"]);
     assert.deepEqual(f.skorTangan, [0.9712, 0.9123]);
+    assert.equal(f.lm[0][2], -0.02);
+    assert.equal(f.tangan2[0][2], -0.02);
     assert.equal(validasiRekaman({ ...hasil, frames: Array.from({ length: 8 }, () => f) }).valid, true);
 });
 
@@ -122,6 +124,36 @@ test("validasiRekaman menolak landmark rusak dan melaporkan nomor frame", () => 
     const hasilNan = validasiRekaman(nan);
     assert.equal(hasilNan.valid, false);
     assert.match(hasilNan.kesalahan.join("; "), /frame 1/);
+});
+
+test("validasiRekaman menolak titik lm yang tidak memiliki tiga koordinat numerik", () => {
+    const duaKoordinat = rekamanValid();
+    duaKoordinat.frames[0].lm[0] = [0.5, 0.5];
+    const hasilDuaKoordinat = validasiRekaman(duaKoordinat);
+    assert.equal(hasilDuaKoordinat.valid, false);
+    assert.match(hasilDuaKoordinat.kesalahan.join("; "), /frame 0/);
+
+    const zBukanAngka = rekamanValid();
+    zBukanAngka.frames[1].lm[0] = [0.5, 0.5, "tidak-valid"];
+    const hasilZ = validasiRekaman(zBukanAngka);
+    assert.equal(hasilZ.valid, false);
+    assert.match(hasilZ.kesalahan.join("; "), /frame 1/);
+});
+
+test("validasiRekaman menolak titik tangan2 yang tidak sesuai skema", () => {
+    const duaKoordinat = rekamanValid();
+    duaKoordinat.frames[0].tangan2 = duaKoordinat.frames[0].lm.map((p) => [...p]);
+    duaKoordinat.frames[0].tangan2[0] = [0.4, 0.4];
+    const hasilDuaKoordinat = validasiRekaman(duaKoordinat);
+    assert.equal(hasilDuaKoordinat.valid, false);
+    assert.match(hasilDuaKoordinat.kesalahan.join("; "), /tangan2/);
+
+    const zBukanAngka = rekamanValid();
+    zBukanAngka.frames[1].tangan2 = zBukanAngka.frames[1].lm.map((p) => [...p]);
+    zBukanAngka.frames[1].tangan2[0] = [0.4, 0.4, null];
+    const hasilZ = validasiRekaman(zBukanAngka);
+    assert.equal(hasilZ.valid, false);
+    assert.match(hasilZ.kesalahan.join("; "), /tangan2/);
 });
 
 test("framesSiapPakai mengubah array koordinat menjadi objek landmark", () => {

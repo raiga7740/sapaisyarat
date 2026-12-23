@@ -1,0 +1,37 @@
+.motion-guide {
+    margin-top: 12px;
+    padding: 0 12px;
+    border: 1px solid #C6D8CE;
+    border-radius: 12px;
+    background-color: #F4F8F4;
+}
+
+.motion-guide > summary {
+    padding: 10px 0;
+    color: #14533C;
+    font-size: 0.875rem;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.motion-guide > summary:focus-visible {
+    outline: 2px solid #14533C;
+    outline-offset: 2px;
+}
+
+.motion-guide video {
+    display: block;
+    width: min(100%, 340px);
+    height: auto;
+    aspect-ratio: 340 / 280;
+    border: 1px solid #DDD8CE;
+    border-radius: 10px;
+    background: #fff;
+}
+
+.motion-guide p {
+    margin: 8px 0 12px;
+    color: #575A56;
+    font-size: 0.8125rem;
+    line-height: 1.5;
+}

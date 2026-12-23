@@ -31,10 +31,10 @@ Route::middleware('auth')->group(function (): void {
     Route::get('/preferences', [PreferencesController::class, 'show'])->name('preferences.show');
     Route::put('/preferences', [PreferencesController::class, 'update'])->name('preferences.update');
     Route::get('/recordings', [RecordingController::class, 'index'])->name('recordings.index');
-    Route::post('/recordings', [RecordingController::class, 'store'])->name('recordings.store');
+    Route::post('/recordings', [RecordingController::class, 'store'])->middleware('throttle:recordings.store')->name('recordings.store');
     Route::get('/recordings/{recording}/download', [RecordingController::class, 'download'])->name('recordings.download');
     Route::delete('/recordings/{recording}', [RecordingController::class, 'destroy'])->name('recordings.destroy');
-    Route::post('/practice-events', [PracticeEventController::class, 'store'])->name('practice-events.store');
+    Route::post('/practice-events', [PracticeEventController::class, 'store'])->middleware('throttle:practice-events.store')->name('practice-events.store');
     Route::get('/practice-events/summary', [PracticeEventController::class, 'summary'])->name('practice-events.summary');
     Route::post('/logout', [AuthenticatedSessionController::class, 'destroy'])->name('logout');
 });

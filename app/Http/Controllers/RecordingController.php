@@ -7,10 +7,13 @@ use App\Models\Recording;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class RecordingController extends Controller
 {
+    private const MAX_RECORDINGS_PER_ACCOUNT = 50;
+
     /**
      * List the authenticated user's landmark recordings.
      */
@@ -35,13 +38,28 @@ class RecordingController extends Controller
 
         $twoHandFrames = count(array_filter($frames, fn (array $frame): bool => ! empty($frame['tangan2'])));
 
-        $recording = $request->user()->recordings()->create([
+        $user = $request->user();
+        $attributes = [
             'label' => $validated['label'],
             'frame_count' => count($frames),
             'two_hand_frames' => $twoHandFrames,
             'source' => $validated['source'] ?? ($data['sumber'] ?? 'kamera'),
             'data' => $data,
-        ]);
+        ];
+
+        $recording = DB::transaction(function () use ($user, $attributes): Recording {
+            // A write before the count takes a lock even on SQLite, which ignores SELECT FOR UPDATE.
+            $user->newQuery()->whereKey($user->getKey())->toBase()->update(['updated_at' => DB::raw('updated_at')]);
+
+            $recordings = $user->recordings();
+            abort_if(
+                $recordings->count() >= self::MAX_RECORDINGS_PER_ACCOUNT,
+                409,
+                'Kuota akun penuh (maksimal '.self::MAX_RECORDINGS_PER_ACCOUNT.' rekaman). Hapus satu rekaman di Dashboard untuk menyimpan lagi.',
+            );
+
+            return $recordings->create($attributes);
+        }, attempts: 3);
 
         if ($request->expectsJson()) {
             return response()->json([

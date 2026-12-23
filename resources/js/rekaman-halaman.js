@@ -340,17 +340,24 @@ btnSimpanAkun?.addEventListener("click", async () => {
             })
         });
         if (!respons.ok) {
-            let pesan = `Gagal menyimpan (HTTP ${respons.status}).`;
+            const pesanBawaan = {
+                401: "Sesi akun berakhir. Masuk kembali untuk menyimpan ke akun.",
+                413: "Ukuran rekaman melebihi batas penyimpanan akun.",
+                419: "Sesi akun berakhir. Unduh rekaman sebelum memuat ulang halaman.",
+                422: "Format rekaman tidak dapat disimpan ke akun.",
+                429: "Terlalu banyak percobaan menyimpan rekaman. Tunggu sebentar lalu coba lagi."
+            };
+            let pesan = pesanBawaan[respons.status] ?? "Rekaman gagal disimpan ke akun.";
             try {
                 const galat = await respons.json();
                 const pertama = galat.errors ? Object.values(galat.errors)[0]?.[0] : galat.message;
-                if (pertama) {
-                    pesan = `Gagal menyimpan: ${pertama}`;
+                if (pertama && [409, 413, 422, 429].includes(respons.status)) {
+                    pesan = pertama;
                 }
             } catch {
                 // Respons bukan JSON, pakai pesan bawaan.
             }
-            ui.aturStatus(pesan, "error");
+            ui.aturStatus(`${pesan} Anda masih bisa mengunduh JSON.`, "error");
             btnSimpanAkun.disabled = false;
             return;
         }
@@ -361,7 +368,7 @@ btnSimpanAkun?.addEventListener("click", async () => {
         }
     } catch (err) {
         console.error("Gagal menyimpan rekaman ke akun:", err);
-        ui.aturStatus("Gagal menghubungi server. Periksa koneksi lalu coba lagi.", "error");
+        ui.aturStatus("Gagal menghubungi server. Anda masih bisa mengunduh JSON.", "error");
         btnSimpanAkun.disabled = false;
     }
 });

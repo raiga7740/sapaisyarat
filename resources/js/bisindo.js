@@ -109,8 +109,12 @@ function kepalanMeyakinkan(tangan, aspectRatio = 1) {
     return Math.max(...ujung) <= KEYAKINAN.kepalanRasioMaks;
 }
 
+export function infoHurufBisindo(huruf) {
+    return DESKRIPSI_HURUF[huruf];
+}
+
 function buatHasilHuruf(huruf, modeDuaTangan = false, keyakinan = 1) {
-    const info = DESKRIPSI_HURUF[huruf];
+    const info = infoHurufBisindo(huruf);
     return {
         kode: `bisindo-${huruf.toLowerCase()}`,
         nama: `Huruf ${huruf}`,
@@ -855,6 +859,7 @@ export function buatPelacakBisindo({
 
         return {
             berubah: false,
+            menstabilkan: true,
             tanganUtama,
             isyarat: hasilAktif
         };

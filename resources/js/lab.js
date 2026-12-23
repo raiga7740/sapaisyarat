@@ -7,19 +7,23 @@ import {
     tebakIsyarat,
     terjemahkanSisiTangan
 } from "./gesture.js";
-import { buatPelacakBisindo } from "./bisindo.js";
+import { buatPelacakBisindo, infoHurufBisindo } from "./bisindo.js";
 import { buatKendaliKamera, streamSudahMati } from "./kamera.js";
 import { ambilElemenLab, buatUiLab } from "./ui.js";
 import { bersihkanCanvas, gambarTangan, rasioTampilan, sinkronkanUkuranCanvas } from "./renderer.js";
 import { buatPenjadwalFrame, muatHandLandmarker } from "./mediapipe.js";
 import { bacaPreferensiDariMeta } from "./preferensi.js";
 import { buatPencatatLatihan } from "./statistik.js";
-import { buatKuis } from "./kuis.js";
+import { TARGET_BISINDO, buatKuis } from "./kuis.js";
 
 const elemen = ambilElemenLab();
 const { video, canvas, btnKamera, cekNomor, btnSuara, modeBasicBtn, modeBisindoBtn } = elemen;
 const quizPanel = globalThis.document?.getElementById?.("quizPanel");
 const quizTarget = globalThis.document?.getElementById?.("quizTarget");
+const quizPrompt = globalThis.document?.getElementById?.("quizPrompt");
+const quizReference = globalThis.document?.getElementById?.("quizReference");
+const quizReferenceImage = globalThis.document?.getElementById?.("quizReferenceImage");
+const quizMotionGuide = globalThis.document?.getElementById?.("quizMotionGuide");
 const quizScore = globalThis.document?.getElementById?.("quizScore");
 const quizCombo = globalThis.document?.getElementById?.("quizCombo");
 const quizFeedback = globalThis.document?.getElementById?.("quizFeedback");
@@ -35,6 +39,9 @@ const backspaceSentenceBtn = globalThis.document?.getElementById?.("backspaceSen
 const clearSentenceBtn = globalThis.document?.getElementById?.("clearSentenceBtn");
 const speakSentenceBtn = globalThis.document?.getElementById?.("speakSentenceBtn");
 const JEDA_AUTO_LANJUT_MS = 1500;
+const JEDA_PANDUAN_POSE_MS = 450;
+let panduanPoseSetelah = 0;
+let jumlahTanganLatihan = 0;
 let timerAutoLanjut = null;
 let timerFlashKuis = null;
 let simbolKuisTerakhir = null;
@@ -46,12 +53,17 @@ const metaPreferensi = globalThis.document?.querySelector?.('meta[name="user-pre
 const preferensi = bacaPreferensiDariMeta(metaPreferensi?.getAttribute("content") ?? "");
 const metaStatistikCsrf = globalThis.document?.querySelector?.('meta[name="csrf-token"]');
 const metaStatistikEndpoint = globalThis.document?.querySelector?.('meta[name="practice-events-endpoint"]');
+const statusSimpanLatihan = globalThis.document?.getElementById?.("practiceSyncStatus");
+let cobaSimpanLatihanSetelah = 0;
 
 const pencatatLatihan =
     metaStatistikCsrf && metaStatistikEndpoint
         ? buatPencatatLatihan({
               batasBatch: 10,
               kirim: async (events, { keepalive = false } = {}) => {
+                  if (Date.now() < cobaSimpanLatihanSetelah) {
+                      throw new Error("Pengiriman latihan masih dijeda.");
+                  }
                   const response = await fetch(metaStatistikEndpoint.getAttribute("content"), {
                       method: "POST",
                       keepalive,
@@ -62,8 +74,27 @@ const pencatatLatihan =
                       },
                       body: JSON.stringify({ events })
                   });
+                  if (response.status === 429) {
+                      const detik = Number(response.headers.get("Retry-After")) || 60;
+                      cobaSimpanLatihanSetelah = Date.now() + detik * 1000;
+                      if (statusSimpanLatihan) {
+                          statusSimpanLatihan.textContent =
+                              "Terlalu banyak pengiriman hasil latihan. Penyimpanan akan dicoba lagi otomatis.";
+                      }
+                      setTimeout(() => pencatatLatihan.kirimSekarang(), detik * 1000);
+                      throw new Error("Pengiriman latihan mencapai batas.");
+                  }
                   if (!response.ok) {
+                      if (statusSimpanLatihan) {
+                          statusSimpanLatihan.textContent =
+                              response.status === 413
+                                  ? "Hasil latihan belum tersimpan karena ukuran kiriman terlalu besar."
+                                  : "Hasil latihan belum tersimpan ke akun.";
+                      }
                       throw new Error(`Gagal menyimpan statistik: HTTP ${response.status}`);
+                  }
+                  if (statusSimpanLatihan && Date.now() >= cobaSimpanLatihanSetelah) {
+                      statusSimpanLatihan.textContent = "";
                   }
               }
           })
@@ -78,8 +109,13 @@ let drawingUtils = null;
 let lastTime = -1;
 let lastDetectTimestamp = -1;
 let isLoadingAI = false;
-let modeDeteksi = preferensi.mode;
+const hurufDariUrl = new URLSearchParams(globalThis.location?.search).get("huruf")?.trim().toUpperCase();
+let targetLatihan = TARGET_BISINDO.find((target) => target === `Huruf ${hurufDariUrl}`) ?? null;
+let modeDeteksi = targetLatihan ? "bisindo" : preferensi.mode;
 const kuis = buatKuis({ mode: modeDeteksi });
+if (!targetLatihan) {
+    kuis.hentikan();
+}
 const pelacakStabil = buatPelacakStabil();
 const pelacakBisindo = buatPelacakBisindo();
 
@@ -95,6 +131,8 @@ const kendaliKamera = buatKendaliKamera({
         ui.tampilkanPlaceholder(false);
         ui.aturTombolKamera("Matikan Kamera", "btn btn-danger");
         ui.aturStatus("Kamera aktif", "active");
+        ui.tampilkanHasil("Mencari isyarat", "Tunjukkan tangan di dalam bingkai kamera.", {});
+        panduanPoseSetelah = performance.now() + JEDA_PANDUAN_POSE_MS;
         mulaiDeteksiSetelahSiap();
     },
     onTerputus: ({ statusMessage, statusType }) => {
@@ -269,6 +307,8 @@ function matikanKamera(opsi = {}) {
     ui.aturTombolKamera("Nyalakan Kamera", "btn btn-primary");
     ui.aturTagTangan("0 Tangan");
     ui.aturStatus(opsi.statusMessage || "AI Siap. Kamera dimatikan.", opsi.statusType || "ready");
+    aturJumlahTanganLatihan(0);
+    perbaruiStatusTombolSuara(false);
     ui.tampilkanHasil(
         opsi.gestureTitle || "Menunggu Kamera",
         opsi.gestureDescription || "Nyalakan kamera lalu arahkan tangan ke layar.",
@@ -318,7 +358,7 @@ function pelacakAktif() {
     return modeDeteksi === "bisindo" ? pelacakBisindo : pelacakStabil;
 }
 
-function deteksiFrame() {
+function deteksiFrame(waktu) {
     if (!kendaliKamera.punyaStream() || !handLandmarker) {
         penjadwalFrame.henti();
         return;
@@ -334,7 +374,7 @@ function deteksiFrame() {
         sinkronkanUkuranCanvas(canvas, video);
         if (video.currentTime !== lastTime) {
             lastTime = video.currentTime;
-            const now = Math.floor(performance.now());
+            const now = Math.floor(waktu);
             const timestampMs = now > lastDetectTimestamp ? now : lastDetectTimestamp + 1;
             lastDetectTimestamp = timestampMs;
 
@@ -343,7 +383,7 @@ function deteksiFrame() {
                 bersihkanCanvas(ctx, canvas);
 
                 if (hasil?.landmarks?.length > 0) {
-                    prosesTanganTerlihat(hasil);
+                    prosesTanganTerlihat(hasil, waktu);
                 } else {
                     prosesTanpaTangan();
                 }
@@ -389,11 +429,59 @@ function lanjutKeTargetBerikutnya() {
     perbaruiTampilanKuis();
 }
 
+function infoTargetKuis() {
+    return modeDeteksi === "bisindo" ? infoHurufBisindo(kuis.target().slice(-1)) : null;
+}
+
+function perbaruiPetunjukKuis() {
+    if (!quizPrompt) {
+        return;
+    }
+    const info = infoTargetKuis();
+    let petunjuk = "Tunjukkan isyarat sesuai target berikut.";
+    if (info?.kategori === "2 Tangan") {
+        petunjuk =
+            jumlahTanganLatihan === 1
+                ? "Baru satu tangan terlihat. Masukkan kedua tangan ke dalam bingkai."
+                : "Gunakan kedua tangan untuk target ini.";
+    } else if (info?.kategori === "1 Tangan · Gerakan") {
+        petunjuk = info.desc;
+    }
+    if (quizPrompt.textContent !== petunjuk) {
+        quizPrompt.textContent = petunjuk;
+    }
+}
+
+function aturJumlahTanganLatihan(jumlah) {
+    if (jumlahTanganLatihan !== jumlah) {
+        jumlahTanganLatihan = jumlah;
+        perbaruiPetunjukKuis();
+    }
+}
+
 function perbaruiTampilanKuis() {
     if (!quizTarget || !quizScore) {
         return;
     }
-    quizTarget.textContent = kuis.target();
+    const target = kuis.target();
+    const huruf = modeDeteksi === "bisindo" ? target.slice(-1) : "";
+    if (quizMotionGuide && quizMotionGuide.dataset.huruf !== huruf) {
+        quizMotionGuide.dataset.huruf = huruf;
+    }
+    perbaruiPetunjukKuis();
+    if (quizTarget.textContent !== target) {
+        quizTarget.textContent = target;
+    }
+    if (quizReference && quizReferenceImage) {
+        quizReference.hidden = !targetLatihan;
+        if (targetLatihan) {
+            const sumber = `${quizReferenceImage.dataset.imageBase}/${huruf.toLowerCase()}.png`;
+            if (quizReferenceImage.getAttribute("src") !== sumber) {
+                quizReferenceImage.src = sumber;
+                quizReferenceImage.alt = `Isyarat tangan BISINDO huruf ${huruf}`;
+            }
+        }
+    }
     const statistik = kuis.statistik();
     quizScore.textContent = `${statistik.benar} / ${statistik.percobaan} benar`;
     if (quizCombo) {
@@ -434,20 +522,21 @@ function prosesHasilKuis(nama) {
             }, JEDA_AUTO_LANJUT_MS);
         }
     } else {
-        quizFeedback.textContent = `Belum tepat: ${nama}`;
+        quizFeedback.textContent = `Percobaan terakhir: ${nama}. Target: ${hasil.target}.`;
         quizFeedback.className = "quiz-feedback is-wrong";
         if (nextQuizBtn) {
             nextQuizBtn.disabled = true;
         }
     }
     perbaruiTampilanKuis();
+    return hasil;
 }
 
 function mulaiKuis() {
     batalkanTimerAutoLanjut();
     simbolKuisTerakhir = null;
     kuis.mulai();
-    kuis.pilihMode(modeDeteksi);
+    kuis.pilihMode(modeDeteksi, targetLatihan);
     if (quizFeedback) {
         quizFeedback.textContent = "Tunjukkan target dengan tangan Anda.";
         quizFeedback.className = "quiz-feedback";
@@ -469,7 +558,38 @@ quizAutoNext?.addEventListener("change", () => {
     }
 });
 
-function prosesTanganTerlihat(hasil) {
+function tampilkanIsyarat(isyarat, waktu) {
+    panduanPoseSetelah = waktu + JEDA_PANDUAN_POSE_MS;
+    ui.tampilkanHasil(isyarat.nama, isyarat.desc, isyarat.jari, isyarat.keyakinan);
+    const jawaban = prosesHasilKuis(isyarat.nama);
+    pencatatLatihan?.catatDanMungkinKirim({
+        mode: modeDeteksi,
+        symbol: isyarat.nama,
+        confidence: isyarat.keyakinan,
+        challengeTarget: modeDeteksi === "bisindo" ? jawaban?.target.slice(-1) : undefined
+    });
+    perbaruiStatusTombolSuara(true);
+    mungkinBicaraOtomatis(isyarat.nama);
+}
+
+function tampilkanPanduanPose(waktu, menstabilkan, jari) {
+    if (waktu < panduanPoseSetelah) {
+        return;
+    }
+    panduanPoseSetelah = waktu + JEDA_PANDUAN_POSE_MS;
+
+    const memintaGerakan = infoTargetKuis()?.kategori === "1 Tangan · Gerakan";
+    if (memintaGerakan) {
+        ui.tampilkanHasil("Isyarat belum dikenali", "Ulangi gerakan dari awal hingga selesai.", jari);
+    } else if (menstabilkan) {
+        ui.tampilkanHasil("Pose belum stabil", "Tahan pose sebentar agar isyarat bisa dibaca.", jari);
+    } else {
+        ui.tampilkanHasil("Isyarat belum dikenali", "Sesuaikan bentuk tangan dengan contoh, lalu coba lagi.", jari);
+    }
+    perbaruiStatusTombolSuara(false);
+}
+
+function prosesTanganTerlihat(hasil, waktu) {
     const aspectRatio = rasioTampilan(canvas, video);
     const analisisTangan = analisisTanganDariHasil(hasil, aspectRatio);
     const pelacak = pelacakAktif();
@@ -478,6 +598,8 @@ function prosesTanganTerlihat(hasil) {
         prosesTanpaTangan();
         return;
     }
+
+    aturJumlahTanganLatihan(analisisTangan.length);
 
     if (modeDeteksi === "bisindo") {
         const hasilBisindo = pelacakBisindo.perbarui(analisisTangan, aspectRatio);
@@ -501,20 +623,9 @@ function prosesTanganTerlihat(hasil) {
         ui.aturStatus("Tangan terdeteksi", "active");
 
         if (hasilBisindo.berubah && hasilBisindo.isyarat) {
-            ui.tampilkanHasil(
-                hasilBisindo.isyarat.nama,
-                hasilBisindo.isyarat.desc,
-                hasilBisindo.isyarat.jari,
-                hasilBisindo.isyarat.keyakinan
-            );
-            prosesHasilKuis(hasilBisindo.isyarat.nama);
-            pencatatLatihan?.catatDanMungkinKirim({
-                mode: "bisindo",
-                symbol: hasilBisindo.isyarat.nama,
-                confidence: hasilBisindo.isyarat.keyakinan
-            });
-            perbaruiStatusTombolSuara(true);
-            mungkinBicaraOtomatis(hasilBisindo.isyarat.nama);
+            tampilkanIsyarat(hasilBisindo.isyarat, waktu);
+        } else {
+            tampilkanPanduanPose(waktu, hasilBisindo.menstabilkan, hasilBisindo.tanganUtama.jari);
         }
         return;
     }
@@ -533,21 +644,11 @@ function prosesTanganTerlihat(hasil) {
     ui.aturStatus("Tangan terdeteksi", "active");
 
     const hasilStabil = pelacakStabil.perbarui(tanganUtama, aspectRatio);
-    if (hasilStabil.berubah && hasilStabil.isyarat) {
-        ui.tampilkanHasil(
-            hasilStabil.isyarat.nama,
-            hasilStabil.isyarat.desc,
-            hasilStabil.isyarat.jari,
-            hasilStabil.isyarat.keyakinan
-        );
-        prosesHasilKuis(hasilStabil.isyarat.nama);
-        pencatatLatihan?.catatDanMungkinKirim({
-            mode: "dasar",
-            symbol: hasilStabil.isyarat.nama,
-            confidence: hasilStabil.isyarat.keyakinan
-        });
-        perbaruiStatusTombolSuara(true);
-        mungkinBicaraOtomatis(hasilStabil.isyarat.nama);
+    const isyarat = hasilStabil.isyarat;
+    if (hasilStabil.berubah && isyarat && !isyarat.kode.startsWith("jari-")) {
+        tampilkanIsyarat(isyarat, waktu);
+    } else {
+        tampilkanPanduanPose(waktu, !hasilStabil.berubah, isyarat?.jari ?? tanganUtama.jari);
     }
 }
 
@@ -560,7 +661,9 @@ function prosesTanpaTangan() {
     simbolBicaraTerakhir = null;
     ui.aturTagTangan("0 Tangan");
     ui.aturStatus("Mencari tangan...", "active");
-    ui.tampilkanHasil("Tangan Tidak Terlihat", "Dekatkan telapak tangan ke depan kamera.", {});
+    aturJumlahTanganLatihan(0);
+    ui.tampilkanHasil("Tangan tidak terlihat", "Posisikan seluruh tangan di dalam bingkai kamera.", {});
+    perbaruiStatusTombolSuara(false);
 }
 
 window.addEventListener("pagehide", () => {
@@ -673,8 +776,22 @@ function aturModeDeteksi(modeBaru) {
     if (modeBaru !== "dasar" && modeBaru !== "bisindo") {
         return;
     }
+    batalkanTimerAutoLanjut();
+    simbolKuisTerakhir = null;
+    if (modeBaru !== "bisindo") {
+        targetLatihan = null;
+    }
+    if (nextQuizBtn) {
+        nextQuizBtn.disabled = true;
+    }
+    if (quizFeedback) {
+        quizFeedback.textContent = "";
+    }
     modeDeteksi = modeBaru;
-    kuis.pilihMode(modeBaru);
+    jumlahTanganLatihan = 0;
+    panduanPoseSetelah = performance.now() + JEDA_PANDUAN_POSE_MS;
+    perbaruiStatusTombolSuara(false);
+    kuis.pilihMode(modeBaru, targetLatihan);
     perbaruiTampilanKuis();
     ui.aturMode(modeBaru, kendaliKamera.punyaStream());
     pelacakStabil.reset();
@@ -686,6 +803,13 @@ modeBisindoBtn?.addEventListener("click", () => aturModeDeteksi("bisindo"));
 
 if (cekNomor) {
     cekNomor.checked = preferensi.tampilkanNomor;
+}
+
+if (targetLatihan && quizAutoNext) {
+    quizAutoNext.checked = false;
+}
+if (targetLatihan && startQuizBtn) {
+    startQuizBtn.textContent = "Mulai Ulang";
 }
 
 aturModeDeteksi(modeDeteksi);

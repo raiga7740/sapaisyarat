@@ -55,6 +55,8 @@ class LabPageTest extends TestCase
             ->assertSee('id="modeBasicBtn"', false)
             ->assertSee('id="modeBisindoBtn"', false)
             ->assertSee('id="quizPanel"', false)
+            ->assertSee('id="quizMotionGuide"', false)
+            ->assertSee('preload="none"', false)
             ->assertSee('id="quizTarget"', false)
             ->assertSee('id="startQuizBtn"', false)
             ->assertSee('id="nextQuizBtn"', false)

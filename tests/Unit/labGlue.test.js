@@ -20,8 +20,27 @@ const SUMBER_LAB = path.join(AKAR, "resources/js/lab.js");
  * Menyiapkan DOM palsu sesuai markup lab.blade.php, lalu mengimpor lab.js
  * dengan URL MediaPipe dialihkan ke modul tiruan.
  */
-function siapkanLab({ gagalSekali = true, direktoriKerja } = {}) {
+function siapkanLab({ gagalSekali = true, direktoriKerja, search = "", denganAkun = false } = {}) {
     const elemen = new Map(DAFTAR_ID_LAB.map((id) => [id, buatElemenPalsu(id)]));
+    for (const id of [
+        "quizTarget",
+        "quizPrompt",
+        "quizMotionGuide",
+        "quizFeedback",
+        "practiceSyncStatus",
+        "addSentenceBtn",
+        "quizScore",
+        "quizReference",
+        "quizReferenceImage",
+        "quizAutoNext",
+        "startQuizBtn",
+        "nextQuizBtn"
+    ]) {
+        elemen.set(id, buatElemenPalsu(id));
+    }
+    elemen.get("quizReferenceImage").dataset = { imageBase: "/images/bisindo" };
+    elemen.get("quizMotionGuide").dataset = {};
+    elemen.get("quizAutoNext").checked = true;
     const btn = elemen.get("toggleCameraBtn");
     btn.textContent = "Memuat AI MediaPipe...";
     btn.disabled = true;
@@ -40,16 +59,27 @@ function siapkanLab({ gagalSekali = true, direktoriKerja } = {}) {
             if (selector === 'meta[name="mediapipe-model-url"]') {
                 return { getAttribute: () => "tiruan.task" };
             }
+            if (denganAkun && selector === 'meta[name="csrf-token"]') {
+                return { getAttribute: () => "token-uji" };
+            }
+            if (denganAkun && selector === 'meta[name="practice-events-endpoint"]') {
+                return { getAttribute: () => "/practice-events" };
+            }
             return null;
         },
         addEventListener: () => {}
     };
+    globalThis.location = { search };
     globalThis.window = {
         isSecureContext: true,
         addEventListener: () => {},
         removeEventListener: () => {}
     };
-    globalThis.requestAnimationFrame = () => 1;
+    let frameBerikutnya;
+    globalThis.requestAnimationFrame = (callback) => {
+        frameBerikutnya = callback;
+        return 1;
+    };
     globalThis.cancelAnimationFrame = () => {};
 
     let jumlahGetUserMedia = 0;
@@ -101,7 +131,7 @@ function siapkanLab({ gagalSekali = true, direktoriKerja } = {}) {
         export class HandLandmarker {
             static HAND_CONNECTIONS = [];
             static async createFromOptions() {
-                return { detectForVideo: () => ({ landmarks: [], handedness: [] }) };
+                return { detectForVideo: () => ({ landmarks: globalThis.__landmarkFrame, handedness: [] }) };
             }
         }
         export class DrawingUtils {
@@ -112,11 +142,21 @@ function siapkanLab({ gagalSekali = true, direktoriKerja } = {}) {
 
     globalThis.__gagalSekali = gagalSekali;
     globalThis.__sudahGagal = false;
+    globalThis.__landmarkFrame = [];
 
     const jalurUji = path.join(dir, "lab-uji.mjs");
     fs.writeFileSync(jalurUji, sumber);
 
-    return { elemen, jalurUji, hitungGetUserMedia: () => jumlahGetUserMedia };
+    return {
+        elemen,
+        jalurUji,
+        hitungGetUserMedia: () => jumlahGetUserMedia,
+        kirimFrame(landmark) {
+            globalThis.__landmarkFrame = landmark;
+            elemen.get("webcam").currentTime += 1 / 30;
+            frameBerikutnya();
+        }
+    };
 }
 
 const direktoriDibuat = [];
@@ -211,4 +251,179 @@ test("status dan tombol kembali ke keadaan siap setelah kamera dimatikan", async
     assert.equal(elemen.get("handCountTag").textContent, "0 Tangan");
     assert.match(elemen.get("statusText").textContent, /Kamera dimatikan|AI Siap/);
     assert.equal(elemen.get("cameraPlaceholder").classList.contains("hidden"), false);
+});
+
+test("tautan latihan memilih huruf dan referensi yang sama tanpa membuka kamera", async () => {
+    const { elemen, jalurUji, hitungGetUserMedia } = siapkanLab({
+        gagalSekali: false,
+        direktoriKerja: direktoriSementara(),
+        search: "?huruf=l"
+    });
+    await import(pathToFileURL(jalurUji).href);
+
+    assert.equal(elemen.get("modeBisindoBtn").classList.contains("active"), true);
+    assert.equal(elemen.get("quizTarget").textContent, "Huruf L");
+    assert.equal(elemen.get("quizReference").hidden, false);
+    assert.equal(elemen.get("quizReferenceImage").src, "/images/bisindo/l.png");
+    assert.equal(elemen.get("quizAutoNext").checked, false);
+    assert.equal(hitungGetUserMedia(), 0);
+
+    elemen.get("startQuizBtn").daftarHandler("click")[0]();
+    assert.equal(elemen.get("quizTarget").textContent, "Huruf L");
+
+    elemen.get("nextQuizBtn").daftarHandler("click")[0]();
+    const targetBerikutnya = elemen.get("quizTarget").textContent;
+    assert.match(targetBerikutnya, /^Huruf [A-Y]$/);
+    assert.notEqual(targetBerikutnya, "Huruf L");
+    assert.equal(
+        elemen.get("quizReferenceImage").src,
+        `/images/bisindo/${targetBerikutnya.slice(-1).toLowerCase()}.png`
+    );
+
+    elemen.get("modeBasicBtn").daftarHandler("click")[0]();
+    assert.equal(elemen.get("quizReference").hidden, true);
+});
+
+test("tautan ke huruf di luar cakupan memakai mode Lab biasa", async () => {
+    const { elemen, jalurUji } = siapkanLab({
+        gagalSekali: false,
+        direktoriKerja: direktoriSementara(),
+        search: "?huruf=Z"
+    });
+    await import(pathToFileURL(jalurUji).href);
+
+    assert.equal(elemen.get("modeBasicBtn").classList.contains("active"), true);
+    assert.equal(elemen.get("quizReference").hidden, true);
+    assert.equal(elemen.get("quizAutoNext").checked, true);
+});
+
+test("panduan gerak mengikuti target dinamis dan dikosongkan saat berpindah ke mode dasar", async () => {
+    const { elemen, jalurUji } = siapkanLab({
+        gagalSekali: false,
+        direktoriKerja: direktoriSementara(),
+        search: "?huruf=R"
+    });
+    await import(pathToFileURL(jalurUji).href);
+
+    assert.equal(elemen.get("quizMotionGuide").dataset.huruf, "R");
+
+    elemen.get("modeBasicBtn").daftarHandler("click")[0]();
+    assert.equal(elemen.get("quizMotionGuide").dataset.huruf, "");
+});
+
+test("Lab memberi panduan dua tangan dan menghapus hasil lama saat pose tidak dikenali", async (t) => {
+    const { elemen, jalurUji, kirimFrame } = siapkanLab({
+        gagalSekali: false,
+        direktoriKerja: direktoriSementara(),
+        search: "?huruf=A"
+    });
+    let waktu = 0;
+    t.mock.method(performance, "now", () => waktu);
+    const rekaman = JSON.parse(fs.readFileSync(path.join(AKAR, "tests/fixtures/rekaman/contoh-huruf-c.json"), "utf8"));
+    const poseC = rekaman.frames[0].lm.map(([x, y, z]) => ({ x, y, z }));
+    const poseTidakDikenali = poseC.map(() => ({ x: 0.5, y: 0.5, z: 0 }));
+    function kirim(landmark, jeda = 40) {
+        waktu += jeda;
+        kirimFrame(landmark);
+    }
+
+    await import(pathToFileURL(jalurUji).href);
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    await elemen.get("toggleCameraBtn").daftarHandler("click")[0]();
+
+    assert.equal(elemen.get("quizPrompt").textContent, "Gunakan kedua tangan untuk target ini.");
+    kirim([]);
+    assert.equal(elemen.get("gestureName").textContent, "Tangan tidak terlihat");
+    assert.equal(elemen.get("addSentenceBtn").disabled, true);
+
+    kirim([poseC], 450);
+    assert.match(elemen.get("quizPrompt").textContent, /Baru satu tangan terlihat/);
+    assert.equal(elemen.get("gestureName").textContent, "Pose belum stabil");
+    kirim([poseC]);
+    assert.equal(elemen.get("gestureName").textContent, "Huruf C");
+    assert.equal(elemen.get("quizFeedback").textContent, "Percobaan terakhir: Huruf C. Target: Huruf A.");
+    assert.equal(elemen.get("addSentenceBtn").disabled, false);
+
+    kirim([poseTidakDikenali]);
+    assert.equal(elemen.get("gestureName").textContent, "Huruf C");
+    kirim([poseTidakDikenali], 450);
+    assert.equal(elemen.get("gestureName").textContent, "Isyarat belum dikenali");
+    assert.equal(elemen.get("addSentenceBtn").disabled, true);
+    assert.equal(elemen.get("quizScore").textContent, "0 / 1 benar");
+
+    await elemen.get("toggleCameraBtn").daftarHandler("click")[0]();
+    assert.equal(elemen.get("quizPrompt").textContent, "Gunakan kedua tangan untuk target ini.");
+});
+
+test("Lab hanya mengirim satu jawaban untuk pose benar yang bertahan di beberapa frame", async (t) => {
+    const { elemen, jalurUji, kirimFrame } = siapkanLab({
+        gagalSekali: false,
+        direktoriKerja: direktoriSementara(),
+        search: "?huruf=C",
+        denganAkun: true
+    });
+    let waktu = 0;
+    const jawabanTerkirim = [];
+    t.mock.method(performance, "now", () => waktu);
+    t.mock.method(globalThis, "fetch", async (url, opsi) => {
+        assert.equal(url, "/practice-events");
+        jawabanTerkirim.push(...JSON.parse(opsi.body).events);
+        return { ok: true };
+    });
+    const rekaman = JSON.parse(fs.readFileSync(path.join(AKAR, "tests/fixtures/rekaman/contoh-huruf-c.json"), "utf8"));
+    const poseC = rekaman.frames[0].lm.map(([x, y, z]) => ({ x, y, z }));
+
+    await import(pathToFileURL(jalurUji).href);
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    await elemen.get("toggleCameraBtn").daftarHandler("click")[0]();
+    for (let frame = 0; frame < 5; frame += 1) {
+        waktu += 40;
+        kirimFrame([poseC]);
+    }
+
+    assert.equal(elemen.get("quizScore").textContent, "1 / 1 benar");
+    assert.equal(jawabanTerkirim.length, 1);
+    assert.equal(jawabanTerkirim[0].challengeTarget, "C");
+    assert.equal(jawabanTerkirim[0].symbol, "Huruf C");
+});
+
+test("Lab menunggu Retry-After dan mengirim ulang jawaban dengan clientId yang sama", async (t) => {
+    const { elemen, jalurUji, kirimFrame } = siapkanLab({
+        gagalSekali: false,
+        direktoriKerja: direktoriSementara(),
+        search: "?huruf=C",
+        denganAkun: true
+    });
+    let waktu = 0;
+    const pengiriman = [];
+    t.mock.method(performance, "now", () => waktu);
+    t.mock.method(globalThis, "fetch", async (_url, opsi) => {
+        pengiriman.push(JSON.parse(opsi.body).events);
+        return pengiriman.length === 1
+            ? { ok: false, status: 429, headers: new Headers({ "Retry-After": "7" }) }
+            : { ok: true, status: 201 };
+    });
+    const rekaman = JSON.parse(fs.readFileSync(path.join(AKAR, "tests/fixtures/rekaman/contoh-huruf-c.json"), "utf8"));
+    const poseC = rekaman.frames[0].lm.map(([x, y, z]) => ({ x, y, z }));
+
+    await import(pathToFileURL(jalurUji).href);
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    await elemen.get("toggleCameraBtn").daftarHandler("click")[0]();
+    t.mock.timers.enable({ apis: ["setTimeout", "Date"] });
+    for (let frame = 0; frame < 5; frame += 1) {
+        waktu += 40;
+        kirimFrame([poseC]);
+    }
+    await Promise.resolve();
+    await Promise.resolve();
+
+    assert.match(elemen.get("practiceSyncStatus").textContent, /akan dicoba lagi otomatis/);
+    t.mock.timers.tick(6999);
+    assert.equal(pengiriman.length, 1);
+
+    t.mock.timers.tick(1);
+    await Promise.resolve();
+    assert.deepEqual(pengiriman[1].filter((event) => event.challengeTarget), pengiriman[0]);
+    assert.equal(pengiriman[0][0].challengeTarget, "C");
+    assert.equal(elemen.get("practiceSyncStatus").textContent, "");
 });

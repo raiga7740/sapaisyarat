@@ -1,10 +1,11 @@
 <!DOCTYPE html>
-<html class="scroll-smooth" lang="id">
+<html class="motion-safe:scroll-smooth" lang="id">
 
 <head>
     <meta charset="utf-8" />
     <meta content="width=device-width, initial-scale=1.0" name="viewport" />
-    <title>SapaIsyarat — Penerjemah BISINDO &amp; Gestur Tangan di Browser</title>
+    <title>SapaIsyarat — Latihan Alfabet BISINDO Lewat Kamera</title>
+    <meta name="description" content="Latih alfabet BISINDO A–Y dan gestur dasar lewat kamera. Coba langsung tanpa membuat akun." />
     <link rel="icon" href="data:," />
     <link href="https://fonts.googleapis.com" rel="preconnect" />
     <link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect" />
@@ -33,17 +34,15 @@
                 <span class="font-headline text-lg font-bold tracking-tight text-ink">SapaIsyarat</span>
             </a>
 
-            <nav aria-label="Navigasi utama" class="hidden items-center gap-7 md:flex">
-                <a class="text-sm font-medium text-muted transition-colors hover:text-ink" href="#cakupan">Cakupan
-                    Isyarat</a>
-                <a class="text-sm font-medium text-muted transition-colors hover:text-ink" href="#cara-kerja">Cara
-                    Kerja</a>
+            <nav aria-label="Navigasi utama" class="hidden items-center gap-7 lg:flex">
+                <a class="text-sm font-medium text-muted transition-colors hover:text-ink" href="#cakupan">Alfabet &amp; Gestur</a>
+                <a class="text-sm font-medium text-muted transition-colors hover:text-ink" href="#cara-kerja">Cara latihan</a>
                 <a class="text-sm font-medium text-muted transition-colors hover:text-ink" href="#faq">Pertanyaan</a>
             </nav>
 
             <div class="flex items-center gap-2">
                 @auth
-                    <a class="hidden rounded-lg border border-border bg-surface px-3.5 py-2 text-sm font-medium text-ink transition-colors hover:border-accent hover:text-accent sm:inline-flex"
+                    <a class="hidden rounded-lg border border-border bg-surface px-3.5 py-2 text-sm font-medium text-ink transition-colors hover:border-accent hover:text-accent md:inline-flex"
                         href="{{ route('dashboard') }}">
                         Dashboard
                     </a>
@@ -57,14 +56,14 @@
                         Daftar
                     </a>
                 @endauth
-                <a class="inline-flex items-center gap-2 rounded-lg bg-accent px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-accent-hover focus:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2"
+                <a class="hidden min-h-10 items-center gap-2 rounded-lg bg-accent px-3 py-2 min-[360px]:inline-flex sm:px-4 text-sm font-medium text-white transition-colors hover:bg-accent-hover focus:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2"
                     href="{{ route('lab') }}">
-                    <span>Buka Kamera</span>
+                    <span>Mulai latihan</span>
                     <span aria-hidden="true">&rarr;</span>
                 </a>
                 <button type="button" id="mobile-menu-btn" aria-expanded="false" aria-controls="mobile-nav"
                     aria-label="Buka menu navigasi"
-                    class="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-border bg-surface text-ink transition-colors hover:border-accent hover:text-accent focus:outline-none focus-visible:ring-2 focus-visible:ring-accent md:hidden">
+                    class="inline-flex h-10 w-10 items-center justify-center rounded-lg border border-border bg-surface text-ink transition-colors hover:border-accent hover:text-accent focus:outline-none focus-visible:ring-2 focus-visible:ring-accent lg:hidden">
                     <svg aria-hidden="true" class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="1.75"
                         viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M4 7h16M4 12h16M4 17h16" />
@@ -76,9 +75,9 @@
         <nav id="mobile-nav" aria-label="Navigasi seluler"
             class="hidden space-y-1 border-t border-border bg-surface px-4 py-3 md:hidden">
             <a class="block rounded-md px-3 py-2 text-sm font-medium text-muted transition-colors hover:bg-canvas hover:text-ink"
-                href="#cakupan">Cakupan Isyarat</a>
+                href="#cakupan">Alfabet &amp; Gestur</a>
             <a class="block rounded-md px-3 py-2 text-sm font-medium text-muted transition-colors hover:bg-canvas hover:text-ink"
-                href="#cara-kerja">Cara Kerja</a>
+                href="#cara-kerja">Cara latihan</a>
             <a class="block rounded-md px-3 py-2 text-sm font-medium text-muted transition-colors hover:bg-canvas hover:text-ink"
                 href="#faq">Pertanyaan</a>
             @auth
@@ -94,219 +93,148 @@
     </header>
 
     <main>
-        <!-- Hero: Editorial Split + Interactive Landmark Preview -->
-        <section class="border-b border-border py-14 lg:py-20">
-            <div class="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
-                <div class="grid grid-cols-1 items-start gap-12 lg:grid-cols-12">
-                    <div class="space-y-6 pt-2 lg:col-span-6">
-                        <div
-                            class="inline-flex items-center gap-2 rounded-full border border-border bg-surface px-3 py-1 font-label text-xs text-muted">
-                            <span class="h-2 w-2 rounded-full bg-accent" aria-hidden="true"></span>
-                            <span>BISINDO A–Y &amp; 9 Gestur · 100% Lokal di Browser</span>
-                        </div>
+        <section aria-labelledby="hero-title" class="bg-[#103A2D] text-white">
+            <div class="mx-auto grid max-w-6xl items-center gap-10 px-4 pt-12 pb-14 sm:px-6 sm:py-16 lg:grid-cols-[1.1fr_1fr] lg:gap-16 lg:px-8 lg:py-20">
+                <div>
+                    <h1 id="hero-title" class="max-w-2xl font-headline text-[clamp(2.65rem,6vw,4.65rem)] leading-[1.06] font-extrabold tracking-[-0.045em]">
+                        Belajar alfabet <span class="text-[#D5EC9A]">BISINDO</span> lewat kamera.
+                    </h1>
+                    <p class="mt-5 max-w-xl text-base leading-relaxed text-[#E1EBE3] sm:text-lg">
+                        Coba 25 huruf A–Y dan 9 gestur dasar. Tunjukkan isyarat ke kamera untuk melihat hasil deteksinya langsung.
+                    </p>
 
-                        <h1
-                            class="font-headline text-3xl font-extrabold leading-[1.1] tracking-tight text-ink sm:text-4xl lg:text-[2.85rem]">
-                            Penerjemah bahasa isyarat BISINDO langsung dari kamera peramban.
-                        </h1>
-
-                        <p class="max-w-[58ch] text-base leading-relaxed text-muted sm:text-lg">
-                            SapaIsyarat memetakan 21 titik sendi pada masing-masing tangan menggunakan MediaPipe Hand
-                            Landmarker, mengenali 25 huruf alfabet BISINDO dan 9 gestur dasar secara real-time, lalu
-                            membacakannya lewat suara Indonesia—tanpa mengirim video ke server.
-                        </p>
-
-                        <div class="flex flex-wrap items-center gap-4 pt-1">
-                            <a class="inline-flex items-center gap-2 rounded-lg bg-accent px-5 py-3 text-sm font-medium text-white transition-colors hover:bg-accent-hover focus:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2"
-                                href="{{ route('lab') }}">
-                                <span>Mulai Deteksi Kamera</span>
-                                <span aria-hidden="true">&rarr;</span>
-                            </a>
-                            <a class="inline-flex items-center gap-1.5 rounded-lg border border-border bg-surface px-4 py-3 text-sm font-medium text-ink transition-colors hover:border-accent hover:text-accent focus:outline-none focus-visible:ring-2 focus-visible:ring-accent"
-                                href="#cakupan">
-                                <span>Lihat daftar huruf A–Y</span>
-                            </a>
-                        </div>
-
-                        <dl class="grid grid-cols-3 gap-4 border-t border-border pt-6">
-                            <div>
-                                <dt class="font-label text-[11px] uppercase tracking-wider text-muted">Alfabet</dt>
-                                <dd class="mt-1 font-headline text-xl font-bold text-ink">25 Huruf</dd>
-                                <dd class="text-xs text-muted">A–Y (GERKATIN Solo)</dd>
-                            </div>
-                            <div>
-                                <dt class="font-label text-[11px] uppercase tracking-wider text-muted">Pelacakan</dt>
-                                <dd class="mt-1 font-headline text-xl font-bold text-ink">42 Titik</dd>
-                                <dd class="text-xs text-muted">21 sendi × 2 tangan</dd>
-                            </div>
-                            <div>
-                                <dt class="font-label text-[11px] uppercase tracking-wider text-muted">Privasi</dt>
-                                <dd class="mt-1 font-headline text-xl font-bold text-ink">0 Byte</dd>
-                                <dd class="text-xs text-muted">Video keluar perangkat</dd>
-                            </div>
-                        </dl>
+                    <div class="mt-8 flex flex-wrap gap-3">
+                        <a class="inline-flex min-h-12 items-center gap-3 rounded-xl bg-[#D5EC9A] px-5 text-sm font-bold text-[#103A2D] transition-colors hover:bg-[#E5F4C0] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white"
+                            href="{{ route('lab') }}">
+                            Mulai latihan <span aria-hidden="true">&rarr;</span>
+                        </a>
+                        <a class="inline-flex min-h-12 items-center rounded-xl border border-white/35 px-5 text-sm font-semibold text-white transition-colors hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white"
+                            href="#cakupan">Lihat alfabet A–Y</a>
                     </div>
 
-                    <!-- Interactive Landmark & Gesture Preview -->
-                    <div class="lg:col-span-6">
-                        <div class="overflow-hidden rounded-2xl border border-border bg-surface shadow-sm">
-                            <div
-                                class="flex items-center justify-between border-b border-border bg-paper/60 px-4 py-3">
-                                <span class="font-label text-xs font-medium text-ink">Pratinjau Sendi &amp;
-                                    Klasifikasi</span>
-                                <span class="font-label text-[11px] text-muted">Pilih contoh di bawah</span>
-                            </div>
-
-                            <!-- Technical SVG Hand Skeleton Diagram -->
-                            <div class="relative bg-[#111C18] px-6 py-7 text-[#E7EFEA]">
-                                <div class="flex flex-col items-center justify-between gap-6 sm:flex-row">
-                                    <svg id="preview-hand-svg" aria-hidden="true" class="h-52 w-52 shrink-0"
-                                        viewBox="0 0 220 220" fill="none" xmlns="http://www.w3.org/2000/svg">
-                                        <!-- Palm connections -->
-                                        <g stroke="#2E5A49" stroke-width="2" stroke-linecap="round">
-                                            <line x1="110" y1="190" x2="72" y2="160" />
-                                            <line x1="110" y1="190" x2="90" y2="118" />
-                                            <line x1="110" y1="190" x2="112" y2="112" />
-                                            <line x1="110" y1="190" x2="134" y2="118" />
-                                            <line x1="110" y1="190" x2="154" y2="130" />
-                                            <line x1="72" y1="160" x2="90" y2="118" />
-                                            <line x1="90" y1="118" x2="112" y2="112" />
-                                            <line x1="112" y1="112" x2="134" y2="118" />
-                                            <line x1="134" y1="118" x2="154" y2="130" />
-                                        </g>
-                                        <!-- Finger bone segments (highlighted via JS) -->
-                                        <g id="finger-jempol" stroke="#5E8F7B" stroke-width="3"
-                                            stroke-linecap="round">
-                                            <line x1="72" y1="160" x2="50" y2="136" />
-                                            <line x1="50" y1="136" x2="36" y2="112" />
-                                            <circle cx="72" cy="160" r="4" fill="#99C2BC" stroke="none" />
-                                            <circle cx="50" cy="136" r="4" fill="#99C2BC" stroke="none" />
-                                            <circle cx="36" cy="112" r="4.5" fill="#F59E0B" stroke="none" />
-                                        </g>
-                                        <g id="finger-telunjuk" stroke="#5E8F7B" stroke-width="3"
-                                            stroke-linecap="round">
-                                            <line x1="90" y1="118" x2="84" y2="86" />
-                                            <line x1="84" y1="86" x2="80" y2="58" />
-                                            <line x1="80" y1="58" x2="77" y2="34" />
-                                            <circle cx="90" cy="118" r="4" fill="#99C2BC" stroke="none" />
-                                            <circle cx="84" cy="86" r="3.5" fill="#99C2BC" stroke="none" />
-                                            <circle cx="80" cy="58" r="3.5" fill="#99C2BC" stroke="none" />
-                                            <circle cx="77" cy="34" r="4.5" fill="#F59E0B" stroke="none" />
-                                        </g>
-                                        <g id="finger-tengah" stroke="#5E8F7B" stroke-width="3"
-                                            stroke-linecap="round">
-                                            <line x1="112" y1="112" x2="112" y2="78" />
-                                            <line x1="112" y1="78" x2="112" y2="48" />
-                                            <line x1="112" y1="48" x2="112" y2="22" />
-                                            <circle cx="112" cy="112" r="4" fill="#99C2BC" stroke="none" />
-                                            <circle cx="112" cy="78" r="3.5" fill="#99C2BC" stroke="none" />
-                                            <circle cx="112" cy="48" r="3.5" fill="#99C2BC" stroke="none" />
-                                            <circle cx="112" cy="22" r="4.5" fill="#F59E0B" stroke="none" />
-                                        </g>
-                                        <g id="finger-manis" stroke="#5E8F7B" stroke-width="3"
-                                            stroke-linecap="round">
-                                            <line x1="134" y1="118" x2="140" y2="86" />
-                                            <line x1="140" y1="86" x2="144" y2="58" />
-                                            <line x1="144" y1="58" x2="147" y2="36" />
-                                            <circle cx="134" cy="118" r="4" fill="#99C2BC" stroke="none" />
-                                            <circle cx="140" cy="86" r="3.5" fill="#99C2BC" stroke="none" />
-                                            <circle cx="144" cy="58" r="3.5" fill="#99C2BC" stroke="none" />
-                                            <circle cx="147" cy="36" r="4.5" fill="#F59E0B" stroke="none" />
-                                        </g>
-                                        <g id="finger-kelingking" stroke="#5E8F7B" stroke-width="3"
-                                            stroke-linecap="round">
-                                            <line x1="154" y1="130" x2="164" y2="104" />
-                                            <line x1="164" y1="104" x2="171" y2="80" />
-                                            <line x1="171" y1="80" x2="177" y2="58" />
-                                            <circle cx="154" cy="130" r="4" fill="#99C2BC" stroke="none" />
-                                            <circle cx="164" cy="104" r="3.5" fill="#99C2BC" stroke="none" />
-                                            <circle cx="171" cy="80" r="3.5" fill="#99C2BC" stroke="none" />
-                                            <circle cx="177" cy="58" r="4.5" fill="#F59E0B" stroke="none" />
-                                        </g>
-                                        <!-- Wrist 0 -->
-                                        <circle cx="110" cy="190" r="5.5" fill="#E7EFEA" />
-                                        <text x="120" y="194" fill="#99C2BC" font-family="JetBrains Mono, monospace"
-                                            font-size="10">0 · Pergelangan</text>
-                                    </svg>
-
-                                    <div class="w-full space-y-4 sm:max-w-[230px]" aria-live="polite">
-                                        <div>
-                                            <span class="font-label text-[11px] uppercase tracking-wider text-[#99C2BC]"
-                                                id="preview-mode-tag">Gestur Dasar</span>
-                                            <p class="mt-1 font-headline text-2xl font-bold text-white"
-                                                id="preview-title">Halo</p>
-                                            <p class="mt-1 text-sm leading-relaxed text-[#CBD5E1]" id="preview-desc">
-                                                Kelima jari terbuka penuh menghadap kamera.
-                                            </p>
-                                        </div>
-
-                                        <div>
-                                            <p class="mb-1.5 font-label text-[11px] text-[#99C2BC]">Jari aktif:</p>
-                                            <div class="flex flex-wrap gap-1.5" id="preview-fingers"></div>
-                                        </div>
-
-                                        <button type="button" onclick="speakPreview()"
-                                            class="inline-flex w-full items-center justify-center gap-2 rounded-lg border border-[#2E5A49] bg-[#192D26] px-3 py-2 text-xs font-medium text-[#E7EFEA] transition-colors hover:border-[#5E8F7B] hover:bg-[#1E372E] focus:outline-none focus-visible:ring-2 focus-visible:ring-white">
-                                            <svg aria-hidden="true" class="h-4 w-4" fill="none" stroke="currentColor"
-                                                stroke-width="1.8" viewBox="0 0 24 24">
-                                                <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
-                                                <path d="M15.54 8.46a5 5 0 0 1 0 7.07" />
-                                            </svg>
-                                            <span>Bacakan dengan Suara</span>
-                                        </button>
-                                    </div>
-                                </div>
-                            </div>
-
-                            <!-- Selector strip -->
-                            <div class="flex flex-wrap items-center justify-between gap-2 bg-surface px-4 py-3">
-                                <div class="flex flex-wrap gap-1.5" role="group" aria-label="Pilih contoh isyarat">
-                                    <button type="button" data-preview="halo"
-                                        class="preview-chip rounded-md border border-accent bg-accent-soft px-2.5 py-1 font-label text-xs font-medium text-accent">
-                                        Halo
-                                    </button>
-                                    <button type="button" data-preview="bagus"
-                                        class="preview-chip rounded-md border border-border bg-canvas px-2.5 py-1 font-label text-xs font-medium text-muted hover:text-ink">
-                                        Bagus
-                                    </button>
-                                    <button type="button" data-preview="damai"
-                                        class="preview-chip rounded-md border border-border bg-canvas px-2.5 py-1 font-label text-xs font-medium text-muted hover:text-ink">
-                                        Damai (V)
-                                    </button>
-                                    <button type="button" data-preview="sayang"
-                                        class="preview-chip rounded-md border border-border bg-canvas px-2.5 py-1 font-label text-xs font-medium text-muted hover:text-ink">
-                                        Sayang
-                                    </button>
-                                    <button type="button" data-preview="l"
-                                        class="preview-chip rounded-md border border-border bg-canvas px-2.5 py-1 font-label text-xs font-medium text-muted hover:text-ink">
-                                        Huruf L
-                                    </button>
-                                </div>
-                                <a class="font-label text-xs font-medium text-accent hover:underline"
-                                    href="{{ route('lab') }}">Uji langsung &rarr;</a>
-                            </div>
-                        </div>
-                    </div>
+                    <p class="mt-5 text-sm text-[#E1EBE3]">Bisa dicoba tanpa akun. Video diproses di perangkat Anda.</p>
                 </div>
+
+                <section aria-labelledby="preview-heading" class="min-w-0 rounded-3xl bg-[#FCFBF5] p-4 text-ink shadow-xl shadow-black/15 sm:p-6">
+                    <div class="flex flex-wrap items-baseline justify-between gap-1">
+                        <h2 id="preview-heading" class="font-headline text-lg font-bold">Contoh isyarat</h2>
+                        <p class="text-sm text-muted">Pilih isyarat di bawah</p>
+                    </div>
+                    <div class="mt-4 grid items-center gap-4 min-[420px]:grid-cols-[1fr_1fr] sm:gap-5">
+                        <div class="mx-auto aspect-square w-full max-w-52 overflow-hidden rounded-2xl border border-border bg-surface">
+                            <img id="preview-photo" class="h-full w-full object-contain p-3"
+                                src="{{ asset('images/bisindo/l.png') }}"
+                                alt="Pose tangan membentuk huruf L pada alfabet BISINDO" width="340" height="280" />
+                            <svg id="preview-hand-svg" aria-hidden="true" class="hidden h-full w-full bg-[#111C18] p-3"
+                                viewBox="0 0 220 220" fill="none" xmlns="http://www.w3.org/2000/svg">
+                                <!-- Palm connections -->
+                                <g stroke="#2E5A49" stroke-width="2" stroke-linecap="round">
+                                    <line x1="110" y1="190" x2="72" y2="160" />
+                                    <line x1="110" y1="190" x2="90" y2="118" />
+                                    <line x1="110" y1="190" x2="112" y2="112" />
+                                    <line x1="110" y1="190" x2="134" y2="118" />
+                                    <line x1="110" y1="190" x2="154" y2="130" />
+                                    <line x1="72" y1="160" x2="90" y2="118" />
+                                    <line x1="90" y1="118" x2="112" y2="112" />
+                                    <line x1="112" y1="112" x2="134" y2="118" />
+                                    <line x1="134" y1="118" x2="154" y2="130" />
+                                </g>
+                                <!-- Finger bone segments (highlighted via JS) -->
+                                <g id="finger-jempol" stroke="#5E8F7B" stroke-width="3"
+                                    stroke-linecap="round">
+                                    <line x1="72" y1="160" x2="50" y2="136" />
+                                    <line x1="50" y1="136" x2="36" y2="112" />
+                                    <circle cx="72" cy="160" r="4" fill="#99C2BC" stroke="none" />
+                                    <circle cx="50" cy="136" r="4" fill="#99C2BC" stroke="none" />
+                                    <circle cx="36" cy="112" r="4.5" fill="#F59E0B" stroke="none" />
+                                </g>
+                                <g id="finger-telunjuk" stroke="#5E8F7B" stroke-width="3"
+                                    stroke-linecap="round">
+                                    <line x1="90" y1="118" x2="84" y2="86" />
+                                    <line x1="84" y1="86" x2="80" y2="58" />
+                                    <line x1="80" y1="58" x2="77" y2="34" />
+                                    <circle cx="90" cy="118" r="4" fill="#99C2BC" stroke="none" />
+                                    <circle cx="84" cy="86" r="3.5" fill="#99C2BC" stroke="none" />
+                                    <circle cx="80" cy="58" r="3.5" fill="#99C2BC" stroke="none" />
+                                    <circle cx="77" cy="34" r="4.5" fill="#F59E0B" stroke="none" />
+                                </g>
+                                <g id="finger-tengah" stroke="#5E8F7B" stroke-width="3"
+                                    stroke-linecap="round">
+                                    <line x1="112" y1="112" x2="112" y2="78" />
+                                    <line x1="112" y1="78" x2="112" y2="48" />
+                                    <line x1="112" y1="48" x2="112" y2="22" />
+                                    <circle cx="112" cy="112" r="4" fill="#99C2BC" stroke="none" />
+                                    <circle cx="112" cy="78" r="3.5" fill="#99C2BC" stroke="none" />
+                                    <circle cx="112" cy="48" r="3.5" fill="#99C2BC" stroke="none" />
+                                    <circle cx="112" cy="22" r="4.5" fill="#F59E0B" stroke="none" />
+                                </g>
+                                <g id="finger-manis" stroke="#5E8F7B" stroke-width="3"
+                                    stroke-linecap="round">
+                                    <line x1="134" y1="118" x2="140" y2="86" />
+                                    <line x1="140" y1="86" x2="144" y2="58" />
+                                    <line x1="144" y1="58" x2="147" y2="36" />
+                                    <circle cx="134" cy="118" r="4" fill="#99C2BC" stroke="none" />
+                                    <circle cx="140" cy="86" r="3.5" fill="#99C2BC" stroke="none" />
+                                    <circle cx="144" cy="58" r="3.5" fill="#99C2BC" stroke="none" />
+                                    <circle cx="147" cy="36" r="4.5" fill="#F59E0B" stroke="none" />
+                                </g>
+                                <g id="finger-kelingking" stroke="#5E8F7B" stroke-width="3"
+                                    stroke-linecap="round">
+                                    <line x1="154" y1="130" x2="164" y2="104" />
+                                    <line x1="164" y1="104" x2="171" y2="80" />
+                                    <line x1="171" y1="80" x2="177" y2="58" />
+                                    <circle cx="154" cy="130" r="4" fill="#99C2BC" stroke="none" />
+                                    <circle cx="164" cy="104" r="3.5" fill="#99C2BC" stroke="none" />
+                                    <circle cx="171" cy="80" r="3.5" fill="#99C2BC" stroke="none" />
+                                    <circle cx="177" cy="58" r="4.5" fill="#F59E0B" stroke="none" />
+                                </g>
+                                <!-- Wrist 0 -->
+                                <circle cx="110" cy="190" r="5.5" fill="#E7EFEA" />
+                                <text x="120" y="194" fill="#99C2BC" font-family="JetBrains Mono, monospace"
+                                    font-size="10">0 · Pergelangan</text>
+                            </svg>
+                        </div>
+                        <div>
+                            <div aria-live="polite" aria-atomic="true">
+                                <p class="text-sm font-semibold text-accent" id="preview-mode-tag">Alfabet BISINDO</p>
+                                <p class="mt-1 font-headline text-2xl font-extrabold tracking-tight" id="preview-title">Huruf L</p>
+                                <p class="mt-2 text-sm leading-relaxed text-muted" id="preview-desc">
+                                    Rentangkan ibu jari ke samping dan arahkan telunjuk ke atas.
+                                </p>
+                            </div>
+                            <button type="button" id="speak-preview" hidden
+                                class="mt-3 min-h-10 rounded-lg border border-border px-3 text-sm font-semibold text-accent transition-colors hover:border-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">
+                                Bacakan contoh
+                            </button>
+                        </div>
+                    </div>
+                    <div class="mt-4 flex flex-wrap gap-2 border-t border-border pt-4" role="group" aria-label="Pilih contoh isyarat">
+                        @foreach (['l' => 'Huruf L', 'halo' => 'Halo', 'bagus' => 'Bagus', 'damai' => 'Damai (V)', 'sayang' => 'Sayang'] as $key => $label)
+                            <button type="button" data-preview="{{ $key }}" aria-pressed="{{ $key === 'l' ? 'true' : 'false' }}"
+                                class="preview-chip min-h-10 rounded-xl border border-border px-3 text-sm font-semibold text-ink transition-colors hover:border-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent aria-pressed:border-accent aria-pressed:bg-accent-soft aria-pressed:text-accent">
+                                {{ $label }}
+                            </button>
+                        @endforeach
+                    </div>
+                </section>
             </div>
         </section>
 
         <!-- Real BISINDO & Gesture Coverage Matrix -->
-        <section class="border-b border-border bg-surface py-16 lg:py-20" id="cakupan">
+        <section class="scroll-mt-16 border-b border-border bg-surface py-14 lg:py-18" id="cakupan">
             <div class="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
                 <div class="mb-10 flex flex-col justify-between gap-4 md:flex-row md:items-end">
                     <div class="max-w-2xl space-y-2">
                         <h2 class="font-headline text-2xl font-bold tracking-tight text-ink sm:text-3xl">
-                            Cakupan alfabet BISINDO &amp; gestur saat ini
+                            Alfabet dan gestur yang bisa dilatih
                         </h2>
                         <p class="text-sm leading-relaxed text-muted sm:text-base">
-                            Mengacu pada poster alfabet BISINDO GERKATIN Solo. Klasifikasi dijalankan berbasis geometri
-                            sendi tangan dengan skor keyakinan per frame.
+                            Latih huruf satu tangan, dua tangan, dan gerakan dinamis berdasarkan poster alfabet BISINDO GERKATIN Solo.
                         </p>
                     </div>
                     <a class="inline-flex shrink-0 items-center gap-1.5 text-sm font-medium text-accent hover:underline"
                         href="{{ route('lab') }}">
-                        <span>Coba di Kamera</span>
+                        <span>Coba dengan kamera</span>
                         <span aria-hidden="true">&rarr;</span>
                     </a>
                 </div>
@@ -315,7 +243,7 @@
                     <!-- BISINDO A-Z Grid -->
                     <div class="rounded-xl border border-border bg-canvas p-6 lg:col-span-8">
                         <div class="mb-4 flex flex-wrap items-center justify-between gap-2">
-                            <h3 class="font-headline text-base font-bold text-ink">Alfabet BISINDO (A–Z)</h3>
+                            <h3 class="font-headline text-base font-bold text-ink">Alfabet BISINDO (A–Y)</h3>
                             <div class="flex flex-wrap gap-3 font-label text-[11px] text-muted">
                                 <span class="inline-flex items-center gap-1.5"><span
                                         class="h-2.5 w-2.5 rounded-sm bg-accent"></span>1 Tangan (6)</span>
@@ -325,7 +253,7 @@
                                 <span class="inline-flex items-center gap-1.5"><span
                                         class="h-2.5 w-2.5 rounded-sm bg-ochre"></span>Dinamis (2)</span>
                                 <span class="inline-flex items-center gap-1.5"><span
-                                        class="h-2.5 w-2.5 rounded-sm bg-border"></span>Belum (Z)</span>
+                                        class="h-2.5 w-2.5 rounded-sm bg-border"></span>Belum tersedia (Z)</span>
                             </div>
                         </div>
 
@@ -360,7 +288,7 @@
                         </div>
 
                         <p class="mt-4 text-xs leading-relaxed text-muted">
-                            Catatan jujur: huruf <strong>Z</strong> belum didukung karena model hanya melacak sendi
+                            Huruf <strong>Z</strong> belum didukung karena model hanya melacak sendi
                             pergelangan hingga ujung jari, belum mencakup posisi siku.
                         </p>
                     </div>
@@ -368,13 +296,13 @@
                     <!-- 9 Basic Gestures -->
                     <div class="rounded-xl border border-border bg-canvas p-6 lg:col-span-4">
                         <h3 class="font-headline text-base font-bold text-ink">9 Gestur Kombinasi Jari</h3>
-                        <p class="mt-1 text-xs text-muted">Deteksi cepat satu tangan untuk sapaan &amp; isyarat dasar.
+                        <p class="mt-1 text-xs text-muted">Contoh kombinasi satu tangan yang dapat dikenali kamera.
                         </p>
 
                         <ul class="mt-4 grid grid-cols-2 gap-2 text-xs">
                             @foreach (['Halo' => '5 jari', 'Bagus' => 'Jempol', 'Kepalan' => '0 jari', 'Tunjuk' => 'Telunjuk', 'Damai' => '2 jari (V)', 'Tiga' => '3 jari', 'Empat' => '4 jari', 'Panggil' => 'Shaka', 'Sayang' => 'ILY'] as $nama => $ket)
                                 <li
-                                    class="flex items-center justify-between rounded-lg border border-border bg-surface px-2.5 py-2">
+                                    class="flex flex-wrap items-baseline justify-between gap-x-2 rounded-lg border border-border bg-surface px-2.5 py-2">
                                     <span class="font-headline font-semibold text-ink">{{ $nama }}</span>
                                     <span class="font-label text-[11px] text-muted">{{ $ket }}</span>
                                 </li>
@@ -386,41 +314,31 @@
         </section>
 
         <!-- How It Works & Architecture -->
-        <section class="border-b border-border bg-canvas py-16 lg:py-20" id="cara-kerja">
+        <section class="scroll-mt-16 border-b border-border bg-canvas py-14 lg:py-18" id="cara-kerja">
             <div class="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
                 <div class="mb-10 max-w-2xl space-y-2">
                     <h2 class="font-headline text-2xl font-bold tracking-tight text-ink sm:text-3xl">
-                        Bagaimana pemrosesan berjalan di browser
+                        Cara mulai latihan
                     </h2>
-                    <p class="text-sm leading-relaxed text-muted sm:text-base">
-                        Seluruh pipeline—dari pengambilan frame kamera sampai pembacaan suara—dieksekusi di sisi
-                        klien.
-                    </p>
                 </div>
 
                 <div class="grid grid-cols-1 gap-6 md:grid-cols-3">
                     <div class="rounded-xl border border-border bg-surface p-6">
-                        <span class="font-label text-xs font-medium text-accent">01 · WebRTC</span>
-                        <h3 class="mt-2 font-headline text-lg font-bold text-ink">Akses Kamera Lokal</h3>
+                        <h3 class="font-headline text-lg font-bold text-ink">Nyalakan kamera</h3>
                         <p class="mt-2 text-sm leading-relaxed text-muted">
-                            Peramban meminta izin kamera melalui <span class="font-label text-xs">getUserMedia</span>.
-                            Aliran video hanya digambar ke elemen video &amp; canvas lokal.
+                            Buka Lab dan izinkan akses kamera. Posisikan tangan di dalam bingkai dengan pencahayaan yang cukup.
                         </p>
                     </div>
                     <div class="rounded-xl border border-border bg-surface p-6">
-                        <span class="font-label text-xs font-medium text-accent">02 · MediaPipe WASM</span>
-                        <h3 class="mt-2 font-headline text-lg font-bold text-ink">Ekstraksi 21 Sendi</h3>
+                        <h3 class="font-headline text-lg font-bold text-ink">Pilih mode latihan</h3>
                         <p class="mt-2 text-sm leading-relaxed text-muted">
-                            Hand Landmarker memetakan 21 koordinat 3D per tangan, lengkap dengan fallback otomatis GPU ke
-                            CPU agar tetap berjalan di perangkat ringan.
+                            Pilih alfabet BISINDO untuk berlatih huruf atau Kombinasi Jari untuk mencoba gestur dasar.
                         </p>
                     </div>
                     <div class="rounded-xl border border-border bg-surface p-6">
-                        <span class="font-label text-xs font-medium text-accent">03 · Geometri &amp; Suara</span>
-                        <h3 class="mt-2 font-headline text-lg font-bold text-ink">Klasifikasi &amp; Audio</h3>
+                        <h3 class="font-headline text-lg font-bold text-ink">Coba isyarat dan lihat hasilnya</h3>
                         <p class="mt-2 text-sm leading-relaxed text-muted">
-                            Sudut jari, jarak antar titik, dan lintasan gerak dicocokkan ke aturan BISINDO/gestur,
-                            lalu dapat dibacakan via Web Speech API (<span class="font-label text-xs">id-ID</span>).
+                            Tunjukkan isyarat dan lihat hasil deteksi. Gunakan Tantangan Isyarat di Lab untuk berlatih dengan target.
                         </p>
                     </div>
                 </div>
@@ -434,7 +352,7 @@
                     <div class="space-y-2 lg:col-span-4">
                         <h2 class="font-headline text-2xl font-bold tracking-tight text-ink">Pertanyaan umum</h2>
                         <p class="text-sm leading-relaxed text-muted">
-                            Hal teknis yang sering ditanyakan sebelum membuka halaman kamera.
+                            Izin kamera, penyimpanan data, dan perangkat yang didukung.
                         </p>
                     </div>
 
@@ -447,8 +365,8 @@
                                     class="font-label text-sm text-muted transition-transform group-open:rotate-45">+</span>
                             </summary>
                             <p class="mt-2.5 text-sm leading-relaxed text-muted">
-                                Tidak. Server Laravel hanya menyajikan halaman HTML dan aset statis. Model MediaPipe
-                                dimuat dan dijalankan sepenuhnya di peramban perangkat Anda.
+                                Video tetap di perangkat Anda. Saat masuk, aplikasi dapat menyimpan statistik latihan ke akun Anda.
+                                Jika Anda memilih <strong>Simpan ke Akun</strong> di alat rekam, yang dikirim adalah koordinat tangan.
                             </p>
                         </details>
 
@@ -490,10 +408,10 @@
             <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
                 <span class="font-headline font-bold text-ink">SapaIsyarat</span>
                 <span aria-hidden="true">·</span>
-                <span>Penerjemah BISINDO berbasis browser</span>
+                <span>Latihan alfabet BISINDO</span>
             </div>
             <div class="flex items-center gap-6 font-label text-xs">
-                <a class="transition-colors hover:text-ink" href="{{ route('lab') }}">Kamera Penerjemah</a>
+                <a class="transition-colors hover:text-ink" href="{{ route('lab') }}">Buka Lab</a>
                 <a class="transition-colors hover:text-ink" href="#cakupan">Cakupan A–Y</a>
                 <span>© 2026</span>
             </div>
@@ -531,75 +449,56 @@
                 fingers: ["jempol", "telunjuk", "kelingking"]
             },
             l: {
-                tag: "Alfabet BISINDO · 1 Tangan",
+                tag: "Alfabet BISINDO",
                 title: "Huruf L",
-                desc: "Jempol mengarah ke samping dan telunjuk tegak ke atas.",
+                desc: "Rentangkan ibu jari ke samping dan arahkan telunjuk ke atas.",
                 speech: "Huruf L",
                 fingers: ["jempol", "telunjuk"]
             }
         };
 
-        const fingerLabels = {
-            jempol: "Jempol",
-            telunjuk: "Telunjuk",
-            tengah: "Tengah",
-            manis: "Manis",
-            kelingking: "Kelingking"
-        };
-
-        let activePreviewKey = "halo";
+        const previewButtons = document.querySelectorAll(".preview-chip");
+        const previewPhoto = document.getElementById("preview-photo");
+        const previewDiagram = document.getElementById("preview-hand-svg");
+        let activePreviewKey = "l";
 
         function renderPreview(key) {
             const state = previewStates[key];
-            if (!state) return;
             activePreviewKey = key;
 
             document.getElementById("preview-mode-tag").textContent = state.tag;
             document.getElementById("preview-title").textContent = state.title;
             document.getElementById("preview-desc").textContent = state.desc;
 
-            Object.keys(fingerLabels).forEach((finger) => {
-                const isOpen = state.fingers.includes(finger);
-                const svgGroup = document.getElementById(`finger-${finger}`);
-                if (svgGroup) {
-                    svgGroup.setAttribute("stroke", isOpen ? "#34D399" : "#244337");
-                    svgGroup.setAttribute("opacity", isOpen ? "1" : "0.4");
-                }
+            const showPhoto = key === "l";
+            previewPhoto.classList.toggle("hidden", !showPhoto);
+            previewDiagram.classList.toggle("hidden", showPhoto);
+
+            previewDiagram.querySelectorAll("[id^='finger-']").forEach((fingerGroup) => {
+                const isOpen = state.fingers.includes(fingerGroup.id.slice("finger-".length));
+                fingerGroup.setAttribute("stroke", isOpen ? "#34D399" : "#244337");
+                fingerGroup.setAttribute("opacity", isOpen ? "1" : "0.4");
             });
 
-            const container = document.getElementById("preview-fingers");
-            container.innerHTML = "";
-            Object.entries(fingerLabels).forEach(([finger, label]) => {
-                const isOpen = state.fingers.includes(finger);
-                const badge = document.createElement("span");
-                badge.className = isOpen
-                    ? "rounded px-2 py-0.5 font-label text-[11px] bg-[#1E4B3A] text-[#A7F3D0] border border-[#34D399]/40"
-                    : "rounded px-2 py-0.5 font-label text-[11px] bg-[#16241F] text-[#6E8B7E] border border-[#244337]";
-                badge.textContent = label;
-                container.appendChild(badge);
-            });
-
-            document.querySelectorAll(".preview-chip").forEach((btn) => {
-                const active = btn.dataset.preview === key;
-                btn.className = active
-                    ? "preview-chip rounded-md border border-accent bg-accent-soft px-2.5 py-1 font-label text-xs font-medium text-accent"
-                    : "preview-chip rounded-md border border-border bg-canvas px-2.5 py-1 font-label text-xs font-medium text-muted hover:text-ink";
+            previewButtons.forEach((button) => {
+                button.setAttribute("aria-pressed", String(button.dataset.preview === key));
             });
         }
 
-        function speakPreview() {
-            if (!("speechSynthesis" in window)) return;
-            const state = previewStates[activePreviewKey];
-            const utterance = new SpeechSynthesisUtterance(state.speech);
-            utterance.lang = "id-ID";
-            window.speechSynthesis.cancel();
-            window.speechSynthesis.speak(utterance);
-        }
-
-        document.querySelectorAll(".preview-chip").forEach((btn) => {
-            btn.addEventListener("click", () => renderPreview(btn.dataset.preview));
+        previewButtons.forEach((button) => {
+            button.addEventListener("click", () => renderPreview(button.dataset.preview));
         });
-        renderPreview("halo");
+
+        const speakPreviewButton = document.getElementById("speak-preview");
+        if ("speechSynthesis" in window) {
+            speakPreviewButton.hidden = false;
+            speakPreviewButton.addEventListener("click", () => {
+                const utterance = new SpeechSynthesisUtterance(previewStates[activePreviewKey].speech);
+                utterance.lang = "id-ID";
+                window.speechSynthesis.cancel();
+                window.speechSynthesis.speak(utterance);
+            });
+        }
 
         const mobileMenuBtn = document.getElementById("mobile-menu-btn");
         const mobileNav = document.getElementById("mobile-nav");

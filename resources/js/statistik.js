@@ -21,9 +21,9 @@ export function buatIdPeristiwa(acak = Math.random, waktu = Date.now()) {
  */
 export function buatPencatatLatihan({ batasBatch = 10, kirim, buatId = buatIdPeristiwa } = {}) {
     let antrean = [];
-    let sedangMengirim = false;
+    let jumlahPengiriman = 0;
 
-    function catat({ mode, symbol, confidence = null, accepted = true, occurredAt = null } = {}) {
+    function catat({ mode, symbol, confidence = null, accepted = true, occurredAt = null, challengeTarget } = {}) {
         if (!mode || !symbol) {
             return 0;
         }
@@ -32,6 +32,7 @@ export function buatPencatatLatihan({ batasBatch = 10, kirim, buatId = buatIdPer
             symbol,
             confidence,
             accepted: Boolean(accepted),
+            ...(challengeTarget ? { challengeTarget } : {}),
             clientId: buatId(),
             occurredAt: occurredAt ?? new Date().toISOString()
         });
@@ -39,12 +40,11 @@ export function buatPencatatLatihan({ batasBatch = 10, kirim, buatId = buatIdPer
     }
 
     async function kirimSekarang(opsi = {}) {
-        if (sedangMengirim || antrean.length === 0 || typeof kirim !== "function") {
+        if ((jumlahPengiriman > 0 && !opsi.keepalive) || antrean.length === 0 || typeof kirim !== "function") {
             return 0;
         }
-        sedangMengirim = true;
-        const batch = antrean.slice();
-        antrean = [];
+        jumlahPengiriman += 1;
+        const batch = antrean.splice(0, 200);
         try {
             await kirim(batch, { keepalive: Boolean(opsi.keepalive) });
             return batch.length;
@@ -53,14 +53,15 @@ export function buatPencatatLatihan({ batasBatch = 10, kirim, buatId = buatIdPer
             antrean = [...batch, ...antrean].slice(-200);
             return 0;
         } finally {
-            sedangMengirim = false;
+            jumlahPengiriman -= 1;
         }
     }
 
     async function catatDanMungkinKirim(peristiwa) {
         const jumlah = catat(peristiwa);
-        if (jumlah >= batasBatch) {
-            await kirimSekarang();
+        const adaJawabanTantangan = Boolean(peristiwa?.challengeTarget);
+        if (adaJawabanTantangan || jumlah >= batasBatch) {
+            await kirimSekarang({ keepalive: adaJawabanTantangan });
         }
         return jumlah;
     }

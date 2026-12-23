@@ -33,7 +33,17 @@ class DashboardController extends Controller
             $bisindoGroups,
         );
 
-        $totalLetters = array_sum(array_column($bisindoGroups, 'count'));
+        $hurufBisindo = array_merge(...array_column($bisindoGroups, 'letters'));
+        $totalLetters = count($hurufBisindo);
+        $statistik = $this->statistikLatihan($request);
+        $tantanganPerHuruf = $statistik['tantanganPerHuruf'];
+        $saranHuruf = $tantanganPerHuruf === [] ? null : collect($hurufBisindo)
+            ->sortBy(fn (string $huruf): array => [
+                $tantanganPerHuruf[$huruf]['benar'] ?? 0,
+                -($tantanganPerHuruf[$huruf]['percobaan'] ?? 0),
+                $huruf,
+            ])
+            ->first();
 
         $basicGestures = [
             'Bagus',
@@ -62,7 +72,8 @@ class DashboardController extends Controller
             'basicGestures' => $basicGestures,
             'recordings' => $recordings,
             'totalSemuaRekaman' => $recordings->total(),
-            'statistik' => $this->statistikLatihan($request),
+            'statistik' => $statistik,
+            'saranHuruf' => $saranHuruf,
         ]);
     }
 

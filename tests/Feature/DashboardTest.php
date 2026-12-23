@@ -42,8 +42,12 @@ class DashboardTest extends TestCase
             ->assertViewHas('bisindoGroups', function (array $groups): bool {
                 return array_column($groups, 'count') === [6, 17, 2];
             })
-            ->assertSee('Budi Santoso')
+            ->assertSeeInOrder(['Budi Santoso', 'Progres alfabet BISINDO', 'Kamus Referensi BISINDO', 'Statistik Latihan'])
             ->assertSee(route('lab'), false)
+            ->assertSee('Latih huruf A')
+            ->assertSee('id="dictionaryMotionGuide"', false)
+            ->assertSee('href="'.route('lab', ['huruf' => 'A']).'"', false)
+            ->assertSee('data-bisindo-practice-url="'.route('lab', ['huruf' => 'L']).'"', false)
             ->assertSee(route('lab.rekaman'), false)
             ->assertSee(route('logout'), false)
             ->assertSee('Kamus Referensi BISINDO');
@@ -107,7 +111,6 @@ class DashboardTest extends TestCase
             ->actingAs($user)
             ->get(route('dashboard'))
             ->assertOk()
-            ->assertSee('lg:grid-cols-5', false)
             ->assertSee('0% rata-rata keyakinan diterima')
             ->assertSee('(BISINDO)')
             ->assertSee('(Dasar)');
@@ -147,8 +150,8 @@ class DashboardTest extends TestCase
             ->assertOk()
             ->assertSee('3 hari beruntun')
             ->assertSee('Target hari ini tercapai!')
-            ->assertSee('2 / 25 Dikuasai')
-            ->assertSee('1 / 9 dikuasai')
+            ->assertSee('2 / 25 Pernah Terdeteksi')
+            ->assertSee('1 / 9 pernah terdeteksi')
             ->assertSee('title="Sudah dipraktikkan"', false);
     }
 
@@ -183,7 +186,25 @@ class DashboardTest extends TestCase
             ->get(route('dashboard'))
             ->assertOk()
             ->assertSee('Deteksi Diterima')
-            ->assertSee('1 / 25 Dikuasai');
+            ->assertSee('1 / 25 Pernah Terdeteksi');
+    }
+
+    public function test_dashboard_shows_challenge_progress_and_recommends_an_unsolved_letter(): void
+    {
+        $user = User::factory()->create();
+        PracticeEvent::factory()->createMany([
+            ['user_id' => $user->id, 'mode' => 'bisindo', 'symbol' => 'Huruf A', 'challenge_target' => 'A'],
+            ['user_id' => $user->id, 'mode' => 'bisindo', 'symbol' => 'Huruf A', 'challenge_target' => 'B'],
+            ['user_id' => $user->id, 'mode' => 'bisindo', 'symbol' => 'Huruf C'],
+        ]);
+
+        $this->withoutVite()->actingAs($user)->get(route('dashboard'))
+            ->assertOk()
+            ->assertViewHas('saranHuruf', 'B')
+            ->assertSee('aria-valuenow="1"', false)
+            ->assertSee('1 benar dari 1 percobaan tantangan')
+            ->assertSee('2 huruf dan 0 gestur dasar pernah terdeteksi.')
+            ->assertSee('Latih huruf B');
     }
 
     public function test_dashboard_bisindo_preview_uses_existing_images_for_every_active_letter(): void

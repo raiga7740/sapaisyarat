@@ -89,3 +89,30 @@ test("kirimSekarang meneruskan opsi keepalive ke pengirim", async () => {
     await pencatat.kirimSekarang();
     assert.equal(opsiDiterima[1].keepalive, false, "pengiriman biasa tidak memakai keepalive");
 });
+
+test("jawaban tantangan langsung dikirim meski batch deteksi masih berjalan", async () => {
+    const pengiriman = [];
+    let selesaikanDeteksi;
+    const menungguDeteksi = new Promise((resolve) => {
+        selesaikanDeteksi = resolve;
+    });
+    const pencatat = buatPencatatLatihan({
+        batasBatch: 1,
+        kirim: async (events, opsi) => {
+            pengiriman.push({ events, opsi });
+            if (!opsi.keepalive) {
+                await menungguDeteksi;
+            }
+        }
+    });
+
+    const deteksi = pencatat.catatDanMungkinKirim({ mode: "bisindo", symbol: "Huruf B" });
+    await pencatat.catatDanMungkinKirim({ mode: "bisindo", symbol: "Huruf A", challengeTarget: "A" });
+
+    assert.equal(pengiriman.length, 2);
+    assert.equal(pengiriman[0].events[0].challengeTarget, undefined);
+    assert.equal(pengiriman[1].events[0].challengeTarget, "A");
+    assert.equal(pengiriman[1].opsi.keepalive, true);
+    selesaikanDeteksi();
+    await deteksi;
+});

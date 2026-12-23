@@ -72,6 +72,66 @@ class PracticeEventTest extends TestCase
         $this->assertDatabaseCount('practice_events', 1);
     }
 
+    public function test_practice_batch_rate_limit_allows_challenge_retries_and_is_independent_per_account(): void
+    {
+        $this->freezeTime();
+        $user = User::factory()->create();
+        $otherUser = User::factory()->create();
+        $payload = ['events' => [
+            ['mode' => 'bisindo', 'symbol' => 'Huruf A', 'challengeTarget' => 'A', 'clientId' => 'jawaban-1'],
+        ]];
+
+        $this->actingAs($user)->postJson(route('practice-events.store'), $payload)->assertCreated()->assertJsonPath('stored', 1);
+        for ($attempt = 1; $attempt < 120; $attempt++) {
+            $this->postJson(route('practice-events.store'), $payload)->assertCreated()->assertJsonPath('stored', 0);
+        }
+
+        $this->postJson(route('practice-events.store'), $payload)->assertTooManyRequests()
+            ->assertHeader('Retry-After', '60')
+            ->assertJsonPath('message', 'Terlalu banyak pengiriman hasil latihan. Coba lagi dalam 60 detik.');
+        $this->getJson(route('practice-events.summary'))->assertOk()->assertJsonPath('total', 1);
+        $this->assertSame(1, $user->practiceEvents()->count());
+
+        $this->actingAs($otherUser)->postJson(route('practice-events.store'), $payload)
+            ->assertCreated()->assertJsonPath('stored', 1);
+        $this->assertSame(1, $otherUser->practiceEvents()->count());
+
+        $this->travel(61)->seconds();
+        $this->actingAs($user)->postJson(route('practice-events.store'), $payload)->assertCreated()->assertJsonPath('stored', 0);
+        $this->assertDatabaseCount('practice_events', 2);
+    }
+
+    public function test_practice_batch_size_rejects_large_declared_and_actual_request_bodies(): void
+    {
+        $this->actingAs(User::factory()->create());
+        $json = json_encode(['events' => [['mode' => 'dasar', 'symbol' => 'Halo']]], JSON_THROW_ON_ERROR);
+        $headers = ['CONTENT_TYPE' => 'application/json', 'HTTP_ACCEPT' => 'application/json'];
+
+        $this->call('POST', route('practice-events.store'), [], [], [], $headers, str_pad($json, 128 * 1024 + 1, ' '))
+            ->assertStatus(413)->assertJsonPath('message', 'Ukuran data melebihi batas 128 KiB.');
+        $this->call('POST', route('practice-events.store'), [], [], [], $headers + ['CONTENT_LENGTH' => 128 * 1024 + 1], $json)
+            ->assertStatus(413);
+        $this->assertDatabaseCount('practice_events', 0);
+
+        $this->call('POST', route('practice-events.store'), [], [], [], $headers, str_pad($json, 128 * 1024, ' '))
+            ->assertCreated()->assertJsonPath('stored', 1);
+        $this->assertDatabaseCount('practice_events', 1);
+    }
+
+    public function test_practice_batch_accepts_200_events_and_returns_422_for_201(): void
+    {
+        $this->actingAs(User::factory()->create());
+        $event = ['mode' => 'dasar', 'symbol' => 'Halo'];
+
+        $this->postJson(route('practice-events.store'), ['events' => array_fill(0, 201, $event)])
+            ->assertUnprocessable()->assertJsonPath('errors.events.0', 'Maksimal 200 peristiwa per permintaan.');
+        $this->assertDatabaseCount('practice_events', 0);
+
+        $this->postJson(route('practice-events.store'), ['events' => array_fill(0, 200, $event)])
+            ->assertCreated()->assertJsonPath('stored', 200);
+        $this->assertDatabaseCount('practice_events', 200);
+    }
+
     public function test_statistics_count_early_morning_jakarta_events_as_today(): void
     {
         $user = User::factory()->create();
@@ -300,6 +360,45 @@ class PracticeEventTest extends TestCase
         $this->assertSame(2, $ringkasan['total']);
         $this->assertSame(1, $ringkasan['hariIni']);
         $this->assertSame(1, $ringkasan['mingguIni']);
+    }
+
+    public function test_challenge_summary_counts_recognized_attempts_once_per_target_and_user(): void
+    {
+        $user = User::factory()->create();
+        $base = ['mode' => 'bisindo', 'symbol' => 'Huruf A'];
+        $jawabanBenar = [...$base, 'challengeTarget' => 'A', 'clientId' => 'a-benar'];
+
+        $this->actingAs($user)->postJson(route('practice-events.store'), ['events' => [
+            $jawabanBenar,
+            $jawabanBenar,
+            [...$base, 'challengeTarget' => 'B', 'clientId' => 'b-salah'],
+            [...$base, 'challengeTarget' => 'B', 'clientId' => 'b-ditolak', 'accepted' => false],
+            [...$base, 'symbol' => 'Huruf C'],
+        ]])->assertCreated()->assertJsonPath('stored', 4);
+
+        PracticeEvent::factory()->create(['mode' => 'bisindo', 'symbol' => 'Huruf B', 'challenge_target' => 'B']);
+
+        $this->getJson(route('practice-events.summary'))
+            ->assertOk()
+            ->assertJsonPath('tantanganPerHuruf.A', ['percobaan' => 1, 'benar' => 1])
+            ->assertJsonPath('tantanganPerHuruf.B', ['percobaan' => 1, 'benar' => 0])
+            ->assertJsonMissingPath('tantanganPerHuruf.C')
+            ->assertJsonPath('total', 4);
+    }
+
+    public function test_challenge_attempts_require_an_alphabet_target_recognized_symbol_and_client_id(): void
+    {
+        $this->actingAs(User::factory()->create())->postJson(route('practice-events.store'), ['events' => [
+            ['mode' => 'bisindo', 'symbol' => 'Huruf A', 'challengeTarget' => 'Z'],
+            ['mode' => 'dasar', 'symbol' => 'Halo', 'challengeTarget' => 'A', 'clientId' => 'mode-dasar'],
+            ['mode' => 'bisindo', 'symbol' => 'Tidak dikenali', 'challengeTarget' => 'A', 'clientId' => 'tanpa-huruf'],
+        ]])->assertUnprocessable()->assertJsonValidationErrors([
+            'events.0.challengeTarget',
+            'events.0.clientId',
+            'events.1.challengeTarget',
+            'events.2.symbol',
+        ]);
+        $this->assertDatabaseCount('practice_events', 0);
     }
 
     public function test_dashboard_shows_practice_statistics_for_current_user_only(): void

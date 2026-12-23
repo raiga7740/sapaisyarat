@@ -40,6 +40,7 @@ class PracticeEventController extends Controller
                     'symbol' => $event['symbol'],
                     'confidence' => $event['confidence'] ?? null,
                     'accepted' => array_key_exists('accepted', $event) ? (bool) $event['accepted'] : true,
+                    'challenge_target' => $event['challengeTarget'] ?? null,
                     'client_id' => $clientId,
                     'occurred_at' => isset($event['occurredAt'])
                         ? Carbon::parse($event['occurredAt'])->timezone(config('app.timezone'))

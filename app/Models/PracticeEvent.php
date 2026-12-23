@@ -6,6 +6,7 @@ use Database\Factories\PracticeEventFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
 class PracticeEvent extends Model
@@ -27,6 +28,7 @@ class PracticeEvent extends Model
         'symbol',
         'confidence',
         'accepted',
+        'challenge_target',
         'client_id',
         'occurred_at',
     ];
@@ -123,6 +125,20 @@ class PracticeEvent extends Model
             ->values()
             ->all();
 
+        $tantanganPerHuruf = (clone $acceptedEvents)
+            ->where('mode', 'bisindo')
+            ->whereNotNull('challenge_target')
+            ->select('challenge_target', 'symbol')
+            ->selectRaw('count(*) as jumlah')
+            ->groupBy('challenge_target', 'symbol')
+            ->get()
+            ->groupBy('challenge_target')
+            ->map(fn (Collection $hasil, string $huruf): array => [
+                'percobaan' => (int) $hasil->sum('jumlah'),
+                'benar' => (int) $hasil->where('symbol', "Huruf {$huruf}")->sum('jumlah'),
+            ])
+            ->all();
+
         return [
             'total' => $total,
             'hariIni' => $hariIni,
@@ -134,6 +150,7 @@ class PracticeEvent extends Model
             'targetHarian' => static::TARGET_HARIAN,
             'hurufDikuasai' => $hurufDikuasai,
             'gesturDikuasai' => $gesturDikuasai,
+            'tantanganPerHuruf' => $tantanganPerHuruf,
             'perMode' => [
                 'dasar' => (int) ($perMode['dasar'] ?? 0),
                 'bisindo' => (int) ($perMode['bisindo'] ?? 0),

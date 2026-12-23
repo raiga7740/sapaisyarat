@@ -19,9 +19,10 @@ export function buatKuis({ mode = "dasar", acak = Math.random, target = null } =
     let sudahBenar = false;
     let aktif = true;
 
-    function pilihMode(modeBaru) {
+    function pilihMode(modeBaru, targetBaru = null) {
         modeAktif = modeBaru;
-        targetAktif = pilihTarget(daftarTarget(modeAktif), acak);
+        const daftar = daftarTarget(modeAktif);
+        targetAktif = daftar.includes(targetBaru) ? targetBaru : pilihTarget(daftar, acak);
         benar = 0;
         percobaan = 0;
         beruntun = 0;

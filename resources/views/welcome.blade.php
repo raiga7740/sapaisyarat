@@ -38,6 +38,7 @@
                 <a class="text-sm font-medium text-muted transition-colors hover:text-ink" href="#cakupan">Alfabet &amp; Gestur</a>
                 <a class="text-sm font-medium text-muted transition-colors hover:text-ink" href="#cara-kerja">Cara latihan</a>
                 <a class="text-sm font-medium text-muted transition-colors hover:text-ink" href="#faq">Pertanyaan</a>
+                <a class="text-sm font-medium text-accent transition-colors hover:text-accent-hover" href="{{ route('lab.tts') }}">TTS Isyarat</a>
             </nav>
 
             <div class="flex items-center gap-2">
@@ -80,6 +81,8 @@
                 href="#cara-kerja">Cara latihan</a>
             <a class="block rounded-md px-3 py-2 text-sm font-medium text-muted transition-colors hover:bg-canvas hover:text-ink"
                 href="#faq">Pertanyaan</a>
+            <a class="block rounded-md px-3 py-2 text-sm font-medium text-accent transition-colors hover:bg-canvas"
+                href="{{ route('lab.tts') }}">TTS Isyarat</a>
             @auth
                 <a class="block rounded-md px-3 py-2 text-sm font-medium text-accent transition-colors hover:bg-canvas"
                     href="{{ route('dashboard') }}">Dashboard</a>

@@ -43,6 +43,7 @@
             </a>
 
             <div class="topbar-actions">
+                <a class="nav-back-link" href="{{ route('lab.tts') }}">TTS Isyarat</a>
                 @auth
                     <a class="nav-back-link" href="{{ route('dashboard') }}">Dashboard</a>
                 @else

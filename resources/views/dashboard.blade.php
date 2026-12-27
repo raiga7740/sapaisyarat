@@ -43,6 +43,10 @@
                     class="hidden rounded-lg px-3 py-1.5 text-sm font-medium text-muted transition-colors hover:bg-paper hover:text-ink sm:inline-flex">
                     Lab
                 </a>
+                <a href="{{ route('lab.tts') }}"
+                    class="hidden rounded-lg px-3 py-1.5 text-sm font-medium text-muted transition-colors hover:bg-paper hover:text-ink sm:inline-flex">
+                    TTS Isyarat
+                </a>
                 <a href="{{ route('lab.rekaman') }}"
                     class="hidden rounded-lg px-3 py-1.5 text-sm font-medium text-muted transition-colors hover:bg-paper hover:text-ink sm:inline-flex">
                     Rekam Landmark
@@ -67,6 +71,10 @@
                         <a href="{{ route('lab') }}"
                             class="block rounded-lg px-3 py-2 text-sm font-medium text-ink transition-colors hover:bg-paper">
                             Lab
+                        </a>
+                        <a href="{{ route('lab.tts') }}"
+                            class="block rounded-lg px-3 py-2 text-sm font-medium text-ink transition-colors hover:bg-paper">
+                            TTS Isyarat
                         </a>
                         <a href="{{ route('lab.rekaman') }}"
                             class="block rounded-lg px-3 py-2 text-sm font-medium text-ink transition-colors hover:bg-paper">

@@ -46,6 +46,7 @@ let timerAutoLanjut = null;
 let timerFlashKuis = null;
 let simbolKuisTerakhir = null;
 let simbolBicaraTerakhir = null;
+let konteksAudioKuis = null;
 const ctx = canvas?.getContext("2d") ?? null;
 const ui = buatUiLab(elemen);
 
@@ -401,6 +402,39 @@ function batalkanTimerAutoLanjut() {
     }
 }
 
+function putarBunyiSalah() {
+    const AudioContextClass = globalThis.AudioContext || globalThis.webkitAudioContext;
+    if (!AudioContextClass) {
+        return false;
+    }
+    try {
+        konteksAudioKuis ??= new AudioContextClass();
+        if (konteksAudioKuis.state === "suspended") {
+            konteksAudioKuis.resume?.().catch?.(() => {});
+        }
+        const sekarang = konteksAudioKuis.currentTime;
+        const osilator = konteksAudioKuis.createOscillator();
+        const penguat = konteksAudioKuis.createGain();
+
+        // Nada "dung" lembut menggunakan gelombang sinus tanpa bunyi keras/melengking.
+        osilator.type = "sine";
+        osilator.frequency.setValueAtTime(210, sekarang);
+        osilator.frequency.exponentialRampToValueAtTime(140, sekarang + 0.18);
+
+        penguat.gain.setValueAtTime(0.0001, sekarang);
+        penguat.gain.linearRampToValueAtTime(0.18, sekarang + 0.015);
+        penguat.gain.exponentialRampToValueAtTime(0.0001, sekarang + 0.26);
+
+        osilator.connect(penguat);
+        penguat.connect(konteksAudioKuis.destination);
+        osilator.start(sekarang);
+        osilator.stop(sekarang + 0.28);
+        return true;
+    } catch {
+        return false;
+    }
+}
+
 function tampilkanFlashKuis() {
     if (!quizPanel) {
         return;
@@ -524,6 +558,7 @@ function prosesHasilKuis(nama) {
     } else {
         quizFeedback.textContent = `Percobaan terakhir: ${nama}. Target: ${hasil.target}.`;
         quizFeedback.className = "quiz-feedback is-wrong";
+        putarBunyiSalah();
         if (nextQuizBtn) {
             nextQuizBtn.disabled = true;
         }

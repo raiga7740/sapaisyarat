@@ -423,7 +423,89 @@ test("Lab menunggu Retry-After dan mengirim ulang jawaban dengan clientId yang s
 
     t.mock.timers.tick(1);
     await Promise.resolve();
-    assert.deepEqual(pengiriman[1].filter((event) => event.challengeTarget), pengiriman[0]);
+    assert.deepEqual(
+        pengiriman[1].filter((event) => event.challengeTarget),
+        pengiriman[0]
+    );
     assert.equal(pengiriman[0][0].challengeTarget, "C");
     assert.equal(elemen.get("practiceSyncStatus").textContent, "");
+});
+
+test("Lab memutar bunyi dung lembut satu kali saat jawaban tantangan salah", async (t) => {
+    const { elemen, jalurUji, kirimFrame } = siapkanLab({
+        gagalSekali: false,
+        direktoriKerja: direktoriSementara(),
+        search: "?huruf=A"
+    });
+    const audioSebelumnya = globalThis.AudioContext;
+    const catatanBunyi = [];
+    globalThis.AudioContext = class AudioContextPalsu {
+        state = "suspended";
+        currentTime = 1;
+        destination = {};
+        resume() {
+            this.state = "running";
+            return Promise.resolve();
+        }
+        createOscillator() {
+            const osilator = {
+                type: "",
+                frequency: {
+                    awal: null,
+                    akhir: null,
+                    setValueAtTime(nilai) {
+                        this.awal = nilai;
+                    },
+                    exponentialRampToValueAtTime(nilai) {
+                        this.akhir = nilai;
+                    }
+                },
+                connect() {},
+                start() {},
+                stop() {
+                    catatanBunyi.push({
+                        type: osilator.type,
+                        awal: osilator.frequency.awal,
+                        akhir: osilator.frequency.akhir
+                    });
+                }
+            };
+            return osilator;
+        }
+        createGain() {
+            return {
+                gain: {
+                    setValueAtTime() {},
+                    linearRampToValueAtTime() {},
+                    exponentialRampToValueAtTime() {}
+                },
+                connect() {}
+            };
+        }
+    };
+    t.after(() => {
+        if (audioSebelumnya === undefined) {
+            delete globalThis.AudioContext;
+        } else {
+            globalThis.AudioContext = audioSebelumnya;
+        }
+    });
+
+    let waktu = 0;
+    t.mock.method(performance, "now", () => waktu);
+    const rekaman = JSON.parse(fs.readFileSync(path.join(AKAR, "tests/fixtures/rekaman/contoh-huruf-c.json"), "utf8"));
+    const poseC = rekaman.frames[0].lm.map(([x, y, z]) => ({ x, y, z }));
+
+    await import(pathToFileURL(jalurUji).href);
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    await elemen.get("toggleCameraBtn").daftarHandler("click")[0]();
+    for (let frame = 0; frame < 5; frame += 1) {
+        waktu += 40;
+        kirimFrame([poseC]);
+    }
+
+    assert.equal(elemen.get("quizFeedback").textContent, "Percobaan terakhir: Huruf C. Target: Huruf A.");
+    assert.equal(catatanBunyi.length, 1);
+    assert.equal(catatanBunyi[0].type, "sine");
+    assert.ok(catatanBunyi[0].awal > catatanBunyi[0].akhir);
 });

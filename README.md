@@ -10,6 +10,7 @@ Deteksi kamera berjalan di browser dan aliran video tidak dikirim ke server. Rek
 - **Autentikasi (`/login`, `/register`, `POST /logout`)** — pendaftaran, login dengan opsi ingat saya, rate limiting, normalisasi email, validasi kata sandi, dan pesan Indonesia.
 - **Dashboard (`/dashboard`, wajib login)** — cakupan huruf dan gestur, kamus pratinjau, statistik latihan, riwayat rekaman berpaginasi, pemeriksaan kamera/WebGL, dan tautan pengaturan akun.
 - **Lab deteksi (`/lab`, publik)** — kamera browser dengan MediaPipe HandLandmarker, hingga 2 tangan, fallback GPU ke CPU, overlay landmark, skor keyakinan, pembacaan suara, kuis, auto-next, dan penyusunan kalimat.
+- **TTS Isyarat (`/lab/tts`, publik)** — gamifikasi Teka-Teki Silang berbasis isyarat BISINDO A–Y dengan 3 paket soal (`TTS Dasar 1`, `TTS Rumah`, `TTS Alam`), panduan gambar pratinjau & kategori huruf, *hold-to-commit* dengan toleransi kedipan, bantuan (hint maks 2×), timer & rekor waktu terbaik (`localStorage`), efek suara, sistem bintang (1–3), serta navigasi & input fallback keyboard (`A–Y`, panah, `Backspace`).
 - **Alat rekam (`/lab/rekaman`, publik)** — rekam 8–90 frame landmark, unduh JSON, atau simpan rekaman ke akun jika sudah login.
 - **Profil dan preferensi (wajib login)** — ubah nama, email, kata sandi, mode Lab, tampilan nomor titik, dan kecepatan suara.
 - **Practice events (wajib login)** — kirim batch event dengan `clientId` idempoten serta ringkasan statistik per pengguna.
@@ -72,8 +73,14 @@ resources/
 │   ├── statistik.js                  # antrean dan pengiriman practice event
 │   ├── preferensi.js                 # normalisasi preferensi Lab
 │   ├── kuis.js                       # state machine kuis
+│   ├── tts.js                        # data paket soal & state machine TTS
+│   ├── tts-halaman.js                # glue halaman /lab/tts
 │   └── lab.js                        # glue halaman /lab
-└── views/                            # landing, dashboard, auth, Lab, rekam, profil
+├── css/
+│   ├── app.css
+│   ├── lab.css
+│   └── tts.css                       # gaya papan & panduan /lab/tts
+└── views/                            # landing, dashboard, auth, Lab, TTS, rekam, profil
 
 database/
 ├── migrations/                       # users, preferences, recordings, practice_events, cache, jobs
@@ -136,6 +143,7 @@ Halaman yang tersedia:
 - `http://127.0.0.1:8000/login`
 - `http://127.0.0.1:8000/dashboard`
 - `http://127.0.0.1:8000/lab`
+- `http://127.0.0.1:8000/lab/tts`
 - `http://127.0.0.1:8000/lab/rekaman`
 
 Akses kamera memerlukan konteks aman: `localhost`, `127.0.0.1`, atau HTTPS. Model dan WASM MediaPipe sudah lokal; font Google tetap merupakan resource eksternal.

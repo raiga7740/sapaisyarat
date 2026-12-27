@@ -9,7 +9,9 @@ export default defineConfig({
             input: [
                 "resources/css/app.css",
                 "resources/css/lab.css",
+                "resources/css/tts.css",
                 "resources/js/lab.js",
+                "resources/js/tts-halaman.js",
                 "resources/js/rekaman-halaman.js"
             ],
             refresh: true,

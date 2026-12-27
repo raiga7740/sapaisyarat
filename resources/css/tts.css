@@ -1,0 +1,483 @@
+/* Gaya khusus halaman TTS (Teka-Teki Silang) Isyarat SapaIsyarat */
+
+.tts-workspace {
+    align-items: start;
+}
+
+.tts-detect-card {
+    margin-top: 14px;
+    padding: 14px 16px;
+    border: 1px solid var(--border-color);
+    border-radius: 12px;
+    background-color: var(--bg-page);
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: 14px;
+    align-items: center;
+}
+
+.tts-detect-letter-box {
+    min-width: 72px;
+    text-align: center;
+    padding-right: 14px;
+    border-right: 1px solid var(--border-color);
+}
+
+.tts-detect-label {
+    display: block;
+    font-family: var(--font-label);
+    font-size: 0.65rem;
+    letter-spacing: 0.06em;
+    color: var(--text-secondary);
+    text-transform: uppercase;
+}
+
+.tts-detect-letter {
+    font-family: var(--font-headline);
+    font-size: 1.9rem;
+    font-weight: 800;
+    line-height: 1.15;
+    color: var(--accent);
+}
+
+.tts-progress-meta {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 6px;
+    font-size: 0.86rem;
+    color: var(--text-secondary);
+}
+
+.tts-progress-pct {
+    font-family: var(--font-label);
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: var(--accent);
+    flex-shrink: 0;
+}
+
+.tts-progress-track {
+    width: 100%;
+    height: 8px;
+    border-radius: 999px;
+    background-color: var(--border-color);
+    overflow: hidden;
+}
+
+.tts-progress-fill {
+    height: 100%;
+    width: 0%;
+    border-radius: 999px;
+    background-color: var(--accent);
+    transition: width 90ms linear;
+}
+
+.tts-guide-section {
+    margin-top: 16px;
+}
+
+.tts-guide-heading {
+    font-family: var(--font-label);
+    font-size: 0.7rem;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--text-secondary);
+    margin-bottom: 8px;
+}
+
+.tts-guide-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+}
+
+.tts-guide-card {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 10px;
+    border: 1px solid var(--border-color);
+    border-radius: 10px;
+    background-color: var(--bg-surface);
+    font-size: 0.78rem;
+    line-height: 1.35;
+}
+
+.tts-guide-thumb {
+    width: 38px;
+    height: 38px;
+    border-radius: 8px;
+    object-fit: cover;
+    border: 1px solid var(--border-color);
+    background-color: var(--bg-page);
+    flex-shrink: 0;
+}
+
+.tts-guide-body {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.tts-guide-card.is-used {
+    border-color: var(--border-mint);
+    background-color: var(--bg-mint);
+}
+
+.tts-guide-letter {
+    font-family: var(--font-headline);
+    font-weight: 800;
+    font-size: 0.88rem;
+    color: var(--accent);
+    line-height: 1.1;
+}
+
+.tts-guide-desc {
+    color: var(--text-secondary);
+    font-size: 0.74rem;
+}
+
+.tts-level-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 14px;
+    padding-bottom: 12px;
+    border-bottom: 1px solid var(--border-color);
+}
+
+.tts-level-tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.tts-level-tab {
+    padding: 5px 11px;
+    border-radius: 999px;
+    border: 1px solid var(--border-color);
+    background-color: var(--bg-page);
+    color: var(--text-secondary);
+    font-size: 0.78rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background-color 120ms ease, border-color 120ms ease, color 120ms ease;
+}
+
+.tts-level-tab:hover {
+    border-color: var(--accent);
+    color: var(--text-primary);
+}
+
+.tts-level-tab.is-active {
+    background-color: var(--accent);
+    border-color: var(--accent);
+    color: #ffffff;
+}
+
+.tts-meta-badges {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+.tts-meta-pill {
+    font-family: var(--font-label);
+    font-size: 0.74rem;
+    font-weight: 600;
+    padding: 4px 9px;
+    border-radius: 999px;
+    background-color: var(--bg-paper);
+    color: var(--text-primary);
+}
+
+.tts-meta-pill.is-best {
+    background-color: var(--bg-mint);
+    color: var(--accent);
+}
+
+.tts-action-btn.is-muted {
+    color: var(--text-secondary);
+}
+
+@keyframes tts-pop {
+    0% {
+        transform: scale(0.94);
+    }
+    60% {
+        transform: scale(1.06);
+    }
+    100% {
+        transform: scale(1);
+    }
+}
+
+.tts-cell-input.is-locked {
+    background-color: #d6ebe0;
+    color: var(--accent);
+    animation: tts-pop 240ms ease-out;
+}
+
+.tts-complete-actions {
+    margin-top: 10px;
+    display: flex;
+    justify-content: center;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+.tts-panel-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+.tts-action-btn {
+    padding: 6px 12px;
+    font-size: 0.82rem;
+    font-weight: 600;
+    border-radius: 8px;
+    border: 1px solid var(--border-color);
+    background-color: var(--bg-surface);
+    color: var(--text-primary);
+    cursor: pointer;
+    transition: background-color 120ms ease, border-color 120ms ease;
+}
+
+.tts-action-btn:hover {
+    background-color: var(--bg-paper);
+    border-color: var(--accent);
+}
+
+.tts-action-btn:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+}
+
+.tts-active-clue {
+    margin-bottom: 16px;
+    padding: 12px 16px;
+    border-radius: 12px;
+    background-color: var(--bg-mint);
+    border: 1px solid var(--border-mint);
+}
+
+.tts-active-clue-tag {
+    display: inline-block;
+    font-family: var(--font-label);
+    font-size: 0.72rem;
+    font-weight: 600;
+    letter-spacing: 0.05em;
+    color: var(--accent);
+    text-transform: uppercase;
+    margin-bottom: 2px;
+}
+
+.tts-active-clue-text {
+    font-family: var(--font-headline);
+    font-size: 1rem;
+    font-weight: 700;
+    color: var(--text-primary);
+}
+
+.tts-feedback {
+    margin-top: 10px;
+    min-height: 1.3em;
+    font-size: 0.88rem;
+    font-weight: 600;
+    text-align: center;
+    color: var(--accent);
+}
+
+.tts-feedback.is-error {
+    color: var(--danger);
+}
+
+.tts-grid-wrapper {
+    display: flex;
+    justify-content: center;
+    margin: 4px 0 8px;
+}
+
+.tts-grid {
+    display: grid;
+    gap: 3px;
+    padding: 4px;
+    border-radius: 10px;
+    background-color: var(--dark-surface);
+    border: 2px solid var(--dark-surface);
+}
+
+.tts-cell {
+    position: relative;
+    width: 56px;
+    height: 56px;
+    border: 0;
+    border-radius: 4px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: var(--font-headline);
+    font-size: 1.45rem;
+    font-weight: 800;
+    user-select: none;
+}
+
+.tts-cell-block {
+    background-color: var(--dark-surface);
+}
+
+.tts-cell-input {
+    background-color: var(--bg-surface);
+    color: var(--text-primary);
+    cursor: pointer;
+    transition: background-color 120ms ease, box-shadow 120ms ease;
+}
+
+.tts-cell-input:hover {
+    background-color: var(--bg-paper);
+}
+
+.tts-cell-input.is-active-word {
+    background-color: var(--bg-mint);
+}
+
+.tts-cell-input.is-focused {
+    box-shadow: inset 0 0 0 3px var(--accent);
+}
+
+.tts-cell-input.is-locked {
+    background-color: #d6ebe0;
+    color: var(--accent);
+}
+
+.tts-cell-input.is-error {
+    background-color: #fee2e2;
+    color: var(--danger);
+    box-shadow: inset 0 0 0 2px var(--danger);
+}
+
+.tts-cell-number {
+    position: absolute;
+    top: 3px;
+    left: 5px;
+    font-family: var(--font-label);
+    font-size: 0.66rem;
+    font-weight: 600;
+    line-height: 1;
+    color: var(--text-secondary);
+}
+
+.tts-complete-banner {
+    margin: 12px 0;
+    padding: 14px 16px;
+    border-radius: 12px;
+    background-color: var(--bg-mint);
+    border: 1px solid var(--accent);
+    text-align: center;
+}
+
+.tts-complete-banner.hidden {
+    display: none;
+}
+
+.tts-complete-stars {
+    font-size: 1.5rem;
+    letter-spacing: 0.14em;
+    color: #d97706;
+    margin-bottom: 4px;
+}
+
+.tts-complete-title {
+    font-family: var(--font-headline);
+    font-size: 1.05rem;
+    font-weight: 800;
+    color: var(--accent);
+}
+
+.tts-complete-stats {
+    margin-top: 4px;
+    font-size: 0.88rem;
+    color: var(--text-secondary);
+}
+
+.tts-clues {
+    margin-top: 16px;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+}
+
+.tts-clue-group-title {
+    font-family: var(--font-label);
+    font-size: 0.72rem;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--text-secondary);
+    margin-bottom: 8px;
+}
+
+.tts-clue-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.tts-clue-btn {
+    width: 100%;
+    text-align: left;
+    padding: 9px 11px;
+    border-radius: 10px;
+    border: 1px solid var(--border-color);
+    background-color: var(--bg-page);
+    color: var(--text-primary);
+    font-size: 0.84rem;
+    line-height: 1.4;
+    cursor: pointer;
+    transition: background-color 120ms ease, border-color 120ms ease;
+}
+
+.tts-clue-btn:hover {
+    border-color: var(--accent);
+}
+
+.tts-clue-btn.is-active {
+    background-color: var(--bg-mint);
+    border-color: var(--border-mint);
+    color: var(--accent);
+    font-weight: 600;
+}
+
+.tts-clue-btn.is-done {
+    text-decoration: line-through;
+    color: var(--text-secondary);
+    background-color: #eef5f1;
+}
+
+.tts-keyboard-hint {
+    margin-top: 14px;
+    font-size: 0.78rem;
+    color: var(--text-secondary);
+    text-align: center;
+}
+
+@media (max-width: 640px) {
+    .tts-cell {
+        width: 44px;
+        height: 44px;
+        font-size: 1.2rem;
+    }
+
+    .tts-clues,
+    .tts-guide-grid {
+        grid-template-columns: 1fr;
+    }
+}

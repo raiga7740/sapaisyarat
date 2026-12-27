@@ -13,6 +13,8 @@ Route::view('/', 'welcome')->name('home');
 
 Route::view('/lab', 'lab')->name('lab');
 
+Route::view('/lab/tts', 'tts')->name('lab.tts');
+
 Route::view('/lab/rekaman', 'rekaman')->name('lab.rekaman');
 
 Route::middleware('guest')->group(function (): void {
